@@ -1,7 +1,14 @@
 package com.hospital.auth;
 
 import com.hospital.common.DomainException;
+import com.hospital.common.ErrorBody;
 import com.hospital.common.ErrorCode;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -10,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/auth")
+@Tag(name = "Auth", description = "Authentication — obtain a JWT bearer token")
 public class AuthController {
 
     private static final String DEMO_USER = "demo";
@@ -22,6 +30,12 @@ public class AuthController {
     }
 
     @PostMapping("/token")
+    @Operation(summary = "Obtain a JWT bearer token")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "JWT token issued"),
+        @ApiResponse(responseCode = "401", description = "Invalid username or password",
+            content = @Content(schema = @Schema(implementation = ErrorBody.class)))
+    })
     public ResponseEntity<AuthResponse> token(@RequestBody AuthRequest request) {
         if (!DEMO_USER.equals(request.username()) || !DEMO_PASS.equals(request.password())) {
             throw new DomainException(ErrorCode.UNAUTHORIZED, "Invalid credentials");

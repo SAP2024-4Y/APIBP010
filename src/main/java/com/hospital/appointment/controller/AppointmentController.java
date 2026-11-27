@@ -4,7 +4,13 @@ import com.hospital.appointment.dto.AppointmentDto;
 import com.hospital.appointment.dto.BookAppointmentRequest;
 import com.hospital.appointment.dto.RescheduleAppointmentRequest;
 import com.hospital.appointment.service.AppointmentService;
+import com.hospital.common.ErrorBody;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -37,21 +43,56 @@ public class AppointmentController {
 
     @GetMapping("/doctors/{doctorId}/appointments")
     @Operation(summary = "Calendar API: list appointments for a doctor in a time window")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Appointments within the requested window"),
+        @ApiResponse(responseCode = "400", description = "Invalid date range (ends_at before starts_at)",
+            content = @Content(schema = @Schema(implementation = ErrorBody.class))),
+        @ApiResponse(responseCode = "404", description = "Doctor not found",
+            content = @Content(schema = @Schema(implementation = ErrorBody.class)))
+    })
     public ResponseEntity<List<AppointmentDto>> getByDoctorAndWindow(
             @PathVariable UUID doctorId,
+            @Parameter(description = "Window start (ISO 8601). Defaults to now when omitted.")
             @RequestParam(name = "starts_at", required = false) OffsetDateTime startsAt,
+            @Parameter(description = "Window end (ISO 8601). Defaults to starts_at + 7 days when omitted.")
             @RequestParam(name = "ends_at", required = false) OffsetDateTime endsAt) {
         return ResponseEntity.ok(appointmentService.findByDoctorAndWindow(doctorId, startsAt, endsAt));
     }
 
     @PostMapping("/appointments")
     @Operation(summary = "Book an appointment", security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponses({
+        @ApiResponse(responseCode = "201", description = "Appointment booked"),
+        @ApiResponse(responseCode = "400", description = "Request body failed validation",
+            content = @Content(schema = @Schema(implementation = ErrorBody.class))),
+        @ApiResponse(responseCode = "401", description = "Missing or invalid JWT",
+            content = @Content(schema = @Schema(implementation = ErrorBody.class))),
+        @ApiResponse(responseCode = "404", description = "Doctor or patient not found",
+            content = @Content(schema = @Schema(implementation = ErrorBody.class))),
+        @ApiResponse(responseCode = "409", description = "Appointment conflict or time slot already booked",
+            content = @Content(schema = @Schema(implementation = ErrorBody.class))),
+        @ApiResponse(responseCode = "422", description = "Outside working hours or minimum buffer between appointments violated",
+            content = @Content(schema = @Schema(implementation = ErrorBody.class)))
+    })
     public ResponseEntity<AppointmentDto> book(@Valid @RequestBody BookAppointmentRequest req) {
         return ResponseEntity.status(HttpStatus.CREATED).body(appointmentService.book(req));
     }
 
     @PutMapping("/appointments/{id}")
     @Operation(summary = "Reschedule an appointment", security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Appointment rescheduled"),
+        @ApiResponse(responseCode = "400", description = "Request body failed validation",
+            content = @Content(schema = @Schema(implementation = ErrorBody.class))),
+        @ApiResponse(responseCode = "401", description = "Missing or invalid JWT",
+            content = @Content(schema = @Schema(implementation = ErrorBody.class))),
+        @ApiResponse(responseCode = "404", description = "Appointment not found",
+            content = @Content(schema = @Schema(implementation = ErrorBody.class))),
+        @ApiResponse(responseCode = "409", description = "New time slot conflicts with an existing appointment",
+            content = @Content(schema = @Schema(implementation = ErrorBody.class))),
+        @ApiResponse(responseCode = "422", description = "Outside working hours or minimum buffer violated",
+            content = @Content(schema = @Schema(implementation = ErrorBody.class)))
+    })
     public ResponseEntity<AppointmentDto> reschedule(
             @PathVariable UUID id,
             @Valid @RequestBody RescheduleAppointmentRequest req) {
@@ -60,6 +101,13 @@ public class AppointmentController {
 
     @DeleteMapping("/appointments/{id}")
     @Operation(summary = "Cancel an appointment", security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Appointment cancelled"),
+        @ApiResponse(responseCode = "401", description = "Missing or invalid JWT",
+            content = @Content(schema = @Schema(implementation = ErrorBody.class))),
+        @ApiResponse(responseCode = "404", description = "Appointment not found",
+            content = @Content(schema = @Schema(implementation = ErrorBody.class)))
+    })
     public ResponseEntity<AppointmentDto> cancel(@PathVariable UUID id) {
         return ResponseEntity.ok(appointmentService.cancel(id));
     }
