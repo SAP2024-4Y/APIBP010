@@ -6,7 +6,9 @@ import com.hospital.common.DomainException;
 import com.hospital.common.ErrorCode;
 import com.hospital.department.dto.DepartmentDto;
 import com.hospital.department.service.DepartmentService;
+import com.hospital.hospital.dto.CreateHospitalRequest;
 import com.hospital.hospital.dto.HospitalDto;
+import com.hospital.hospital.dto.UpdateHospitalStatusRequest;
 import com.hospital.hospital.entity.Hospital;
 import com.hospital.hospital.entity.HospitalStatus;
 import com.hospital.hospital.entity.HospitalType;
@@ -29,7 +31,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
-
 @Tag("unit")
 @ExtendWith(MockitoExtension.class)
 @SuppressWarnings("unchecked")
@@ -56,6 +57,64 @@ class HospitalServiceTest {
         h.setHospitalType(HospitalType.GENERAL);
         h.setStatus(HospitalStatus.ACTIVE);
         return h;
+    }
+
+    // ── updateStatus ──────────────────────────────────────────────────────────
+
+    @Test
+    void updateStatusChangesStatusAndReturnsDto() {
+        Hospital h = makeHospital("Test Hospital");
+        h.setStatus(HospitalStatus.ACTIVE);
+        when(hospitalRepository.findById(h.getId())).thenReturn(Optional.of(h));
+        when(hospitalRepository.save(any(Hospital.class))).thenReturn(h);
+
+        HospitalDto dto = service.updateStatus(h.getId(),
+                new UpdateHospitalStatusRequest(HospitalStatus.INACTIVE));
+
+        assertThat(dto.status()).isEqualTo("INACTIVE");
+    }
+
+    @Test
+    void updateStatusThrowsHospitalNotFoundForMissingHospital() {
+        UUID id = UUID.randomUUID();
+        when(hospitalRepository.findById(id)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.updateStatus(id,
+                new UpdateHospitalStatusRequest(HospitalStatus.ACTIVE)))
+                .isInstanceOf(DomainException.class)
+                .satisfies(e -> assertThat(((DomainException) e).getCode())
+                        .isEqualTo(ErrorCode.HOSPITAL_NOT_FOUND));
+    }
+
+    // ── create ────────────────────────────────────────────────────────────────
+
+    @Test
+    void createSavesHospitalAndReturnsDto() {
+        Hospital saved = makeHospital("New Hospital");
+        when(hospitalRepository.save(any(Hospital.class))).thenReturn(saved);
+
+        CreateHospitalRequest req = new CreateHospitalRequest(
+                "New Hospital", "123 Test St", HospitalType.GENERAL, HospitalStatus.ACTIVE,
+                28.6139, 77.2090);
+
+        HospitalDto dto = service.create(req);
+
+        assertThat(dto.name()).isEqualTo("New Hospital");
+        assertThat(dto.departments()).isEmpty();
+    }
+
+    @Test
+    void createWithNullLocationSavesWithoutPoint() {
+        Hospital saved = makeHospital("No Location Hospital");
+        when(hospitalRepository.save(any(Hospital.class))).thenReturn(saved);
+
+        CreateHospitalRequest req = new CreateHospitalRequest(
+                "No Location Hospital", null, HospitalType.CLINIC, HospitalStatus.ACTIVE,
+                null, null);
+
+        HospitalDto dto = service.create(req);
+
+        assertThat(dto.name()).isEqualTo("No Location Hospital");
     }
 
     // ── getById ───────────────────────────────────────────────────────────────

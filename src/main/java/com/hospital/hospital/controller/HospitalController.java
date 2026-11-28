@@ -1,7 +1,9 @@
 package com.hospital.hospital.controller;
 
 import com.hospital.common.ErrorBody;
+import com.hospital.hospital.dto.CreateHospitalRequest;
 import com.hospital.hospital.dto.HospitalDto;
+import com.hospital.hospital.dto.UpdateHospitalStatusRequest;
 import com.hospital.hospital.entity.HospitalStatus;
 import com.hospital.hospital.entity.HospitalType;
 import com.hospital.hospital.service.HospitalService;
@@ -14,9 +16,14 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -34,6 +41,29 @@ public class HospitalController {
 
     public HospitalController(HospitalService hospitalService) {
         this.hospitalService = hospitalService;
+    }
+
+    @PostMapping
+    @Operation(summary = "Create a new hospital",
+            description = "**Usage**: Register a new hospital in the system.\n\n"
+                    + "**Actors**: ROLE_ADMIN\n\n"
+                    + "**Notes**: latitude and longitude are optional."
+                    + " If omitted, location will be null.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "201", description = "Hospital created"),
+        @ApiResponse(responseCode = "400", description = "Validation error",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"VALIDATION_ERROR\",\"message\":\"name must not be blank\"}}"))),
+        @ApiResponse(responseCode = "401", description = "Missing or invalid JWT",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"UNAUTHORIZED\",\"message\":\"Missing or invalid JWT\"}")))
+    })
+    public ResponseEntity<HospitalDto> create(@Valid @RequestBody CreateHospitalRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(hospitalService.create(request));
     }
 
     @GetMapping
@@ -119,6 +149,34 @@ public class HospitalController {
             @Parameter(description = "North-east corner longitude.", example = "77.7")
             @RequestParam("max_lon") double maxLon) {
         return ResponseEntity.ok(hospitalService.findInBox(minLat, minLon, maxLat, maxLon));
+    }
+
+    @PatchMapping("/{id}/status")
+    @Operation(summary = "Update hospital status",
+            description = "**Usage**: Set a hospital to ACTIVE or INACTIVE.\n\n"
+                    + "**Actors**: ROLE_ADMIN")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Status updated"),
+        @ApiResponse(responseCode = "400", description = "Validation error",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"VALIDATION_ERROR\",\"message\":\"status must not be null\"}"))),
+        @ApiResponse(responseCode = "401", description = "Missing or invalid JWT",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"UNAUTHORIZED\",\"message\":\"Missing or invalid JWT\"}"))),
+        @ApiResponse(responseCode = "404", description = "Hospital not found",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"HOSPITAL_NOT_FOUND\",\"message\":\"No hospital found with that ID\"}")))
+    })
+    public ResponseEntity<HospitalDto> updateStatus(
+            @PathVariable UUID id,
+            @Valid @RequestBody UpdateHospitalStatusRequest request) {
+        return ResponseEntity.ok(hospitalService.updateStatus(id, request));
     }
 
     @GetMapping("/{id}")

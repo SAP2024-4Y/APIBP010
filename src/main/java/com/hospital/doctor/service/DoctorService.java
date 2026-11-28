@@ -4,14 +4,19 @@ import com.hospital.common.ApiResponse;
 import com.hospital.common.CursorUtils;
 import com.hospital.common.DomainException;
 import com.hospital.common.ErrorCode;
+import com.hospital.doctor.dto.CreateDoctorRequest;
 import com.hospital.doctor.dto.DoctorDto;
 import com.hospital.doctor.dto.HeatmapDto;
+import com.hospital.doctor.dto.UpdateDoctorRequest;
 import com.hospital.doctor.entity.Doctor;
 import com.hospital.doctor.entity.DoctorStatus;
 import com.hospital.doctor.repository.DoctorRepository;
 import com.hospital.timeslot.entity.TimeSlot;
 import com.hospital.timeslot.repository.TimeSlotRepository;
 import jakarta.persistence.criteria.Predicate;
+import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.PrecisionModel;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -35,12 +40,57 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class DoctorService {
 
+    private static final GeometryFactory GEOMETRY_FACTORY =
+            new GeometryFactory(new PrecisionModel(), 4326);
+
     private final DoctorRepository doctorRepository;
     private final TimeSlotRepository timeSlotRepository;
 
     public DoctorService(DoctorRepository doctorRepository, TimeSlotRepository timeSlotRepository) {
         this.doctorRepository = doctorRepository;
         this.timeSlotRepository = timeSlotRepository;
+    }
+
+    @Transactional
+    public DoctorDto create(CreateDoctorRequest req) {
+        Doctor doctor = new Doctor();
+        doctor.setName(req.name());
+        doctor.setSpecialization(req.specialization());
+        doctor.setConsultationFee(req.consultationFee());
+        doctor.setStatus(req.status());
+        doctor.setDepartmentId(req.departmentId());
+        if (req.latitude() != null && req.longitude() != null) {
+            doctor.setLocation(GEOMETRY_FACTORY.createPoint(
+                    new Coordinate(req.longitude(), req.latitude())));
+        }
+        return DoctorDto.from(doctorRepository.save(doctor));
+    }
+
+    @Transactional
+    public DoctorDto update(UUID id, UpdateDoctorRequest req) {
+        Doctor doctor = doctorRepository.findById(id)
+                .orElseThrow(() -> new DomainException(
+                        ErrorCode.DOCTOR_NOT_FOUND, "Doctor not found: " + id));
+        if (req.name() != null) {
+            doctor.setName(req.name());
+        }
+        if (req.specialization() != null) {
+            doctor.setSpecialization(req.specialization());
+        }
+        if (req.consultationFee() != null) {
+            doctor.setConsultationFee(req.consultationFee());
+        }
+        if (req.status() != null) {
+            doctor.setStatus(req.status());
+        }
+        if (req.departmentId() != null) {
+            doctor.setDepartmentId(req.departmentId());
+        }
+        if (req.latitude() != null && req.longitude() != null) {
+            doctor.setLocation(GEOMETRY_FACTORY.createPoint(
+                    new Coordinate(req.longitude(), req.latitude())));
+        }
+        return DoctorDto.from(doctorRepository.save(doctor));
     }
 
     public DoctorDto findById(UUID id) {

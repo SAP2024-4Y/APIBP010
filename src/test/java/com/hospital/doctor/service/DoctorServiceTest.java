@@ -4,8 +4,10 @@ import com.hospital.common.ApiResponse;
 import com.hospital.common.CursorUtils;
 import com.hospital.common.DomainException;
 import com.hospital.common.ErrorCode;
+import com.hospital.doctor.dto.CreateDoctorRequest;
 import com.hospital.doctor.dto.DoctorDto;
 import com.hospital.doctor.dto.HeatmapDto;
+import com.hospital.doctor.dto.UpdateDoctorRequest;
 import com.hospital.doctor.entity.Doctor;
 import com.hospital.doctor.entity.DoctorStatus;
 import com.hospital.doctor.repository.DoctorRepository;
@@ -344,5 +346,83 @@ class DoctorServiceTest {
         assertThat(result.grid().get("MON").get(9)).isEqualTo(1);
         assertThat(result.grid().get("WED").get(14)).isEqualTo(1);
         assertThat(result.grid().get("TUE").get(9)).isEqualTo(0);
+    }
+
+    // ── create ────────────────────────────────────────────────────────────────
+
+    @Test
+    void createSavesDoctorAndReturnsDto() {
+        Doctor saved = makeDoctor("Dr. New");
+        when(doctorRepository.save(any(Doctor.class))).thenReturn(saved);
+
+        CreateDoctorRequest req = new CreateDoctorRequest(
+                "Dr. New", "Cardiology", new BigDecimal("600.00"),
+                DoctorStatus.ACTIVE, UUID.randomUUID(), 12.9716, 77.5946);
+
+        DoctorDto dto = service.create(req);
+
+        assertThat(dto.name()).isEqualTo("Dr. New");
+        assertThat(dto.status()).isEqualTo("ACTIVE");
+    }
+
+    @Test
+    void createWithNullLocationSavesWithoutPoint() {
+        Doctor saved = makeDoctor("Dr. NoLocation");
+        when(doctorRepository.save(any(Doctor.class))).thenReturn(saved);
+
+        CreateDoctorRequest req = new CreateDoctorRequest(
+                "Dr. NoLocation", "General", new BigDecimal("300.00"),
+                DoctorStatus.ACTIVE, null, null, null);
+
+        DoctorDto dto = service.create(req);
+
+        assertThat(dto.name()).isEqualTo("Dr. NoLocation");
+    }
+
+    // ── update ────────────────────────────────────────────────────────────────
+
+    @Test
+    void updateAppliesNonNullFieldsAndReturnsDto() {
+        Doctor existing = makeDoctor("Dr. Old");
+        when(doctorRepository.findById(existing.getId())).thenReturn(Optional.of(existing));
+        when(doctorRepository.save(any(Doctor.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        UpdateDoctorRequest req = new UpdateDoctorRequest(
+                "Dr. Updated", null, new BigDecimal("900.00"),
+                DoctorStatus.ON_LEAVE, null, null, null);
+
+        DoctorDto dto = service.update(existing.getId(), req);
+
+        assertThat(dto.name()).isEqualTo("Dr. Updated");
+        assertThat(dto.status()).isEqualTo("ON_LEAVE");
+        assertThat(dto.consultationFee()).isEqualByComparingTo("900.00");
+    }
+
+    @Test
+    void updateIgnoresNullFields() {
+        Doctor existing = makeDoctor("Dr. Unchanged");
+        existing.setSpecialization("Neurology");
+        when(doctorRepository.findById(existing.getId())).thenReturn(Optional.of(existing));
+        when(doctorRepository.save(any(Doctor.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        UpdateDoctorRequest req = new UpdateDoctorRequest(
+                null, null, null, null, null, null, null);
+
+        DoctorDto dto = service.update(existing.getId(), req);
+
+        assertThat(dto.name()).isEqualTo("Dr. Unchanged");
+        assertThat(dto.specialization()).isEqualTo("Neurology");
+    }
+
+    @Test
+    void updateThrowsDoctorNotFoundForMissingDoctor() {
+        UUID id = UUID.randomUUID();
+        when(doctorRepository.findById(id)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.update(id,
+                new UpdateDoctorRequest(null, null, null, DoctorStatus.INACTIVE, null, null, null)))
+                .isInstanceOf(DomainException.class)
+                .satisfies(e -> assertThat(((DomainException) e).getCode())
+                        .isEqualTo(ErrorCode.DOCTOR_NOT_FOUND));
     }
 }

@@ -6,12 +6,17 @@ import com.hospital.common.DomainException;
 import com.hospital.common.ErrorCode;
 import com.hospital.department.dto.DepartmentDto;
 import com.hospital.department.service.DepartmentService;
+import com.hospital.hospital.dto.CreateHospitalRequest;
 import com.hospital.hospital.dto.HospitalDto;
+import com.hospital.hospital.dto.UpdateHospitalStatusRequest;
 import com.hospital.hospital.entity.Hospital;
 import com.hospital.hospital.entity.HospitalStatus;
 import com.hospital.hospital.entity.HospitalType;
 import com.hospital.hospital.repository.HospitalRepository;
 import jakarta.persistence.criteria.Predicate;
+import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.PrecisionModel;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -26,6 +31,9 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class HospitalService {
 
+    private static final GeometryFactory GEOMETRY_FACTORY =
+            new GeometryFactory(new PrecisionModel(), 4326);
+
     private final HospitalRepository hospitalRepository;
     private final DepartmentService departmentService;
 
@@ -33,6 +41,29 @@ public class HospitalService {
             DepartmentService departmentService) {
         this.hospitalRepository = hospitalRepository;
         this.departmentService = departmentService;
+    }
+
+    @Transactional
+    public HospitalDto updateStatus(UUID id, UpdateHospitalStatusRequest req) {
+        Hospital hospital = hospitalRepository.findById(id)
+                .orElseThrow(() -> new DomainException(
+                        ErrorCode.HOSPITAL_NOT_FOUND, "Hospital not found: " + id));
+        hospital.setStatus(req.status());
+        return HospitalDto.from(hospitalRepository.save(hospital), List.of());
+    }
+
+    @Transactional
+    public HospitalDto create(CreateHospitalRequest req) {
+        Hospital hospital = new Hospital();
+        hospital.setName(req.name());
+        hospital.setAddress(req.address());
+        hospital.setHospitalType(req.type());
+        hospital.setStatus(req.status());
+        if (req.latitude() != null && req.longitude() != null) {
+            hospital.setLocation(GEOMETRY_FACTORY.createPoint(
+                    new Coordinate(req.longitude(), req.latitude())));
+        }
+        return HospitalDto.from(hospitalRepository.save(hospital), List.of());
     }
 
     public HospitalDto getById(UUID id) {

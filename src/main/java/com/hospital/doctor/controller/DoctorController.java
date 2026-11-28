@@ -3,8 +3,10 @@ package com.hospital.doctor.controller;
 import com.hospital.common.ErrorBody;
 import com.hospital.department.dto.DepartmentDto;
 import com.hospital.department.service.DepartmentService;
+import com.hospital.doctor.dto.CreateDoctorRequest;
 import com.hospital.doctor.dto.DoctorDto;
 import com.hospital.doctor.dto.HeatmapDto;
+import com.hospital.doctor.dto.UpdateDoctorRequest;
 import com.hospital.doctor.entity.DoctorStatus;
 import com.hospital.doctor.service.DoctorService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -16,9 +18,14 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -38,6 +45,58 @@ public class DoctorController {
     public DoctorController(DoctorService doctorService, DepartmentService departmentService) {
         this.doctorService = doctorService;
         this.departmentService = departmentService;
+    }
+
+    @PostMapping("/doctors")
+    @Operation(summary = "Create a new doctor",
+            description = "**Usage**: Register a new doctor in the system.\n\n"
+                    + "**Actors**: ROLE_ADMIN\n\n"
+                    + "**Notes**: latitude and longitude are optional."
+                    + " departmentId is optional — assign later via update.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "201", description = "Doctor created"),
+        @ApiResponse(responseCode = "400", description = "Validation error",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"VALIDATION_ERROR\",\"message\":\"name must not be blank\"}"))),
+        @ApiResponse(responseCode = "401", description = "Missing or invalid JWT",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"UNAUTHORIZED\",\"message\":\"Missing or invalid JWT\"}")))
+    })
+    public ResponseEntity<DoctorDto> create(@Valid @RequestBody CreateDoctorRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(doctorService.create(request));
+    }
+
+    @PutMapping("/doctors/{id}")
+    @Operation(summary = "Update a doctor",
+            description = "**Usage**: Update doctor fields. Only non-null fields are applied"
+                    + " — omit a field to leave it unchanged.\n\n"
+                    + "**Actors**: ROLE_ADMIN")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Doctor updated"),
+        @ApiResponse(responseCode = "400", description = "Validation error",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"VALIDATION_ERROR\",\"message\":\"consultationFee must be >= 0\"}"))),
+        @ApiResponse(responseCode = "401", description = "Missing or invalid JWT",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"UNAUTHORIZED\",\"message\":\"Missing or invalid JWT\"}"))),
+        @ApiResponse(responseCode = "404", description = "Doctor not found",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"DOCTOR_NOT_FOUND\",\"message\":\"No doctor found with that ID\"}")))
+    })
+    public ResponseEntity<DoctorDto> update(
+            @PathVariable UUID id,
+            @Valid @RequestBody UpdateDoctorRequest request) {
+        return ResponseEntity.ok(doctorService.update(id, request));
     }
 
     @GetMapping("/departments")
