@@ -169,12 +169,24 @@ public class DoctorService {
             throw new DomainException(ErrorCode.INVALID_DATE_RANGE,
                     "Invalid week format. Use YYYY-Www e.g. 2026-W48");
         }
-        int year = Integer.parseInt(parts[0]);
-        int week = Integer.parseInt(parts[1]);
+        int year, week;
+        try {
+            year = Integer.parseInt(parts[0]);
+            week = Integer.parseInt(parts[1]);
+        } catch (NumberFormatException e) {
+            throw new DomainException(ErrorCode.INVALID_DATE_RANGE,
+                    "Invalid week format. Use YYYY-Www e.g. 2026-W48");
+        }
 
-        LocalDate monday = LocalDate.of(year, 1, 4)
-                .with(IsoFields.WEEK_OF_WEEK_BASED_YEAR, week)
-                .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate monday;
+        try {
+            monday = LocalDate.of(year, 1, 4)
+                    .with(IsoFields.WEEK_OF_WEEK_BASED_YEAR, week)
+                    .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        } catch (Exception e) {
+            throw new DomainException(ErrorCode.INVALID_DATE_RANGE,
+                    "Invalid week number " + week + " for year " + year + ". Use YYYY-Www e.g. 2026-W48");
+        }
         LocalDate sunday = monday.plusDays(6);
 
         List<TimeSlot> slots = timeSlotRepository.findByDoctorIdAndSlotDateBetween(doctorId, monday, sunday);
