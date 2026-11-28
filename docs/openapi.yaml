@@ -27,6 +27,12 @@ paths:
       tags:
       - Appointment
       summary: Reschedule an appointment
+      description: |-
+        **Usage**: Move an existing appointment to a new time slot.
+
+        **Actors**: ROLE_USER, ROLE_ADMIN
+
+        **Notes**: Applies the same working-hours and conflict rules as booking.
       operationId: reschedule
       parameters:
       - name: id
@@ -42,48 +48,85 @@ paths:
               $ref: '#/components/schemas/RescheduleAppointmentRequest'
         required: true
       responses:
-        '400':
-          description: Request body failed validation
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
         '404':
           description: Appointment not found
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-        '409':
-          description: New time slot conflicts with an existing appointment
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-        '200':
-          description: Appointment rescheduled
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AppointmentDto'
+              example:
+                error: APPOINTMENT_NOT_FOUND
+                message: No appointment with that ID
         '422':
           description: Outside working hours or minimum buffer violated
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: OUTSIDE_WORKING_HOURS
+                message: Outside doctor working hours
+        '429':
+          description: Rate limit exceeded (60 req/min per IP)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: RATE_LIMITED
+                message: Too many requests
+        '409':
+          description: New time slot conflicts with an existing appointment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: APPOINTMENT_CONFLICT
+                message: New slot conflicts with existing
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: INTERNAL_ERROR
+                message: An unexpected error occurred
+        '400':
+          description: Request body failed validation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: VALIDATION_ERROR
+                message: startsAt must not be null
+        '200':
+          description: Appointment rescheduled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentDto'
         '401':
           description: Missing or invalid JWT
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: UNAUTHORIZED
+                message: Missing or invalid JWT
       security:
       - bearerAuth: []
     delete:
       tags:
       - Appointment
       summary: Cancel an appointment
+      description: |-
+        **Usage**: Cancel an appointment by ID (sets status to CANCELLED).
+
+        **Actors**: ROLE_USER, ROLE_ADMIN
       operationId: cancel
       parameters:
       - name: id
@@ -99,18 +142,42 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: APPOINTMENT_NOT_FOUND
+                message: No appointment with that ID
+        '429':
+          description: Rate limit exceeded (60 req/min per IP)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: RATE_LIMITED
+                message: Too many requests
         '200':
           description: Appointment cancelled
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AppointmentDto'
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: INTERNAL_ERROR
+                message: An unexpected error occurred
         '401':
           description: Missing or invalid JWT
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: UNAUTHORIZED
+                message: Missing or invalid JWT
       security:
       - bearerAuth: []
   /api/v1/patients:
@@ -118,6 +185,12 @@ paths:
       tags:
       - Patient
       summary: List patients with cursor pagination
+      description: |-
+        **Usage**: Paginated list of patients with optional status filter.
+
+        **Actors**: ROLE_USER, ROLE_ADMIN
+
+        **Notes**: Pass next_cursor from a previous response as the after parameter to fetch the next page.
       operationId: list
       parameters:
       - name: status
@@ -136,8 +209,7 @@ paths:
           default: 20
       - name: after
         in: query
-        description: Opaque cursor returned as next_cursor in a previous response.
-          Omit for the first page.
+        description: Opaque cursor from next_cursor in a previous response. Omit for the first page.
         required: false
         schema:
           type: string
@@ -148,10 +220,45 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponseListPatientDto'
+        '429':
+          description: Rate limit exceeded (60 req/min per IP)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: RATE_LIMITED
+                message: Too many requests
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: INTERNAL_ERROR
+                message: An unexpected error occurred
+        '401':
+          description: Missing or invalid JWT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: UNAUTHORIZED
+                message: Missing or invalid JWT
+      security:
+      - bearerAuth: []
     post:
       tags:
       - Patient
       summary: Create a new patient (admin only)
+      description: |-
+        **Usage**: Register a new patient in the system.
+
+        **Actors**: ROLE_ADMIN
+
+        **Notes**: Returns 403 for authenticated non-admin callers.
       operationId: create
       requestBody:
         content:
@@ -160,30 +267,57 @@ paths:
               $ref: '#/components/schemas/CreatePatientRequest'
         required: true
       responses:
-        '400':
-          description: Request body failed validation
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
         '201':
           description: Patient created
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/PatientDto'
+        '429':
+          description: Rate limit exceeded (60 req/min per IP)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: RATE_LIMITED
+                message: Too many requests
+        '400':
+          description: Request body failed validation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: VALIDATION_ERROR
+                message: name must not be blank
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: INTERNAL_ERROR
+                message: An unexpected error occurred
         '403':
           description: Caller does not have ROLE_ADMIN
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: FORBIDDEN
+                message: Caller lacks ROLE_ADMIN
         '401':
           description: Missing or invalid JWT
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: UNAUTHORIZED
+                message: Missing or invalid JWT
       security:
       - bearerAuth: []
   /api/v1/auth/token:
@@ -191,6 +325,10 @@ paths:
       tags:
       - Auth
       summary: Obtain a JWT bearer token
+      description: |-
+        **Usage**: Exchange credentials for a JWT token. Include it as 'Authorization: Bearer <token>' on all subsequent requests.
+
+        **Actors**: Public
       operationId: token
       requestBody:
         content:
@@ -211,11 +349,38 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: UNAUTHORIZED
+                message: Invalid credentials
+        '429':
+          description: Rate limit exceeded (60 req/min per IP)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: RATE_LIMITED
+                message: Too many requests
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: INTERNAL_ERROR
+                message: An unexpected error occurred
   /api/v1/appointments:
     post:
       tags:
       - Appointment
       summary: Book an appointment
+      description: |-
+        **Usage**: Create a new appointment for a patient with a specific doctor.
+
+        **Actors**: ROLE_USER, ROLE_ADMIN
+
+        **Notes**: Validates against doctor working hours and existing bookings. Returns 409 on conflict with scheduling suggestions.
       operationId: book
       requestBody:
         content:
@@ -224,43 +389,75 @@ paths:
               $ref: '#/components/schemas/BookAppointmentRequest'
         required: true
       responses:
-        '400':
-          description: Request body failed validation
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-        '422':
-          description: Outside working hours or minimum buffer between appointments
-            violated
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
         '404':
           description: Doctor or patient not found
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: DOCTOR_NOT_FOUND
+                message: Doctor or patient not found
+        '429':
+          description: Rate limit exceeded (60 req/min per IP)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: RATE_LIMITED
+                message: Too many requests
+        '400':
+          description: Request body failed validation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: VALIDATION_ERROR
+                message: doctorId must not be null
         '201':
           description: Appointment booked
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AppointmentDto'
-        '409':
-          description: Appointment conflict or time slot already booked
+        '500':
+          description: Unexpected server error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: INTERNAL_ERROR
+                message: An unexpected error occurred
+        '422':
+          description: Outside working hours or minimum buffer between appointments violated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: OUTSIDE_WORKING_HOURS
+                message: Outside doctor working hours
         '401':
           description: Missing or invalid JWT
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: UNAUTHORIZED
+                message: Missing or invalid JWT
+        '409':
+          description: Appointment conflict or time slot already booked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: APPOINTMENT_CONFLICT
+                message: Time slot already booked
       security:
       - bearerAuth: []
   /health:
@@ -282,6 +479,10 @@ paths:
       tags:
       - Patient
       summary: Get patient by ID with full appointment history
+      description: |-
+        **Usage**: Retrieve patient details along with their full appointment history.
+
+        **Actors**: ROLE_USER, ROLE_ADMIN
       operationId: getById
       parameters:
       - name: id
@@ -297,17 +498,55 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: PATIENT_NOT_FOUND
+                message: No patient found with that ID
+        '429':
+          description: Rate limit exceeded (60 req/min per IP)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: RATE_LIMITED
+                message: Too many requests
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: INTERNAL_ERROR
+                message: An unexpected error occurred
         '200':
           description: Patient details with appointment history
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/PatientWithHistoryResponse'
+        '401':
+          description: Missing or invalid JWT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: UNAUTHORIZED
+                message: Missing or invalid JWT
+      security:
+      - bearerAuth: []
   /api/v1/hospitals:
     get:
       tags:
       - Hospital
       summary: List hospitals with optional filter and cursor pagination
+      description: |-
+        **Usage**: Paginated list of hospitals with optional filters by status and type.
+
+        **Actors**: ROLE_USER, ROLE_ADMIN
+
+        **Notes**: Pass next_cursor from a previous response as the after parameter to fetch the next page.
       operationId: list_1
       parameters:
       - name: status
@@ -339,24 +578,44 @@ paths:
           default: 20
       - name: after
         in: query
-        description: Opaque cursor returned as next_cursor in a previous response.
-          Omit for the first page.
+        description: Opaque cursor from next_cursor in a previous response. Omit for the first page.
         required: false
         schema:
           type: string
       responses:
+        '429':
+          description: Rate limit exceeded (60 req/min per IP)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: RATE_LIMITED
+                message: Too many requests
         '200':
           description: Paginated list of hospitals
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponseListHospitalDto'
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: INTERNAL_ERROR
+                message: An unexpected error occurred
         '401':
           description: Missing or invalid JWT
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: UNAUTHORIZED
+                message: Missing or invalid JWT
       security:
       - bearerAuth: []
   /api/v1/hospitals/{id}:
@@ -364,6 +623,10 @@ paths:
       tags:
       - Hospital
       summary: Get a hospital by ID with its departments
+      description: |-
+        **Usage**: Retrieve full hospital details including all departments.
+
+        **Actors**: ROLE_USER, ROLE_ADMIN
       operationId: getById_1
       parameters:
       - name: id
@@ -379,18 +642,42 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HospitalDto'
+        '429':
+          description: Rate limit exceeded (60 req/min per IP)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: RATE_LIMITED
+                message: Too many requests
         '404':
           description: Hospital not found
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: HOSPITAL_NOT_FOUND
+                message: No hospital found with that ID
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: INTERNAL_ERROR
+                message: An unexpected error occurred
         '401':
           description: Missing or invalid JWT
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: UNAUTHORIZED
+                message: Missing or invalid JWT
       security:
       - bearerAuth: []
   /api/v1/hospitals/search:
@@ -398,6 +685,10 @@ paths:
       tags:
       - Hospital
       summary: Find hospitals within a bounding box
+      description: |-
+        **Usage**: Find hospitals within a geographic bounding box. Use when the map viewport defines the search area.
+
+        **Actors**: ROLE_USER, ROLE_ADMIN
       operationId: search
       parameters:
       - name: min_lat
@@ -433,6 +724,24 @@ paths:
           format: double
         example: 77.7
       responses:
+        '400':
+          description: Invalid bounding box coordinates
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: INVALID_COORDINATE
+                message: Bounding box values are invalid
+        '429':
+          description: Rate limit exceeded (60 req/min per IP)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: RATE_LIMITED
+                message: Too many requests
         '200':
           description: Hospitals within the bounding box
           content:
@@ -441,18 +750,24 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/HospitalDto'
-        '400':
-          description: Invalid bounding box coordinates
+        '500':
+          description: Unexpected server error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: INTERNAL_ERROR
+                message: An unexpected error occurred
         '401':
           description: Missing or invalid JWT
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: UNAUTHORIZED
+                message: Missing or invalid JWT
       security:
       - bearerAuth: []
   /api/v1/hospitals/nearby:
@@ -460,6 +775,10 @@ paths:
       tags:
       - Hospital
       summary: Find hospitals within a radius of a coordinate
+      description: |-
+        **Usage**: Find hospitals within a given radius of a geographic point. Use for 'find nearest hospital' features.
+
+        **Actors**: ROLE_USER, ROLE_ADMIN
       operationId: nearby
       parameters:
       - name: latitude
@@ -487,12 +806,6 @@ paths:
           format: double
         example: 10.0
       responses:
-        '400':
-          description: Invalid coordinate values
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
         '200':
           description: Hospitals within the given radius
           content:
@@ -501,12 +814,42 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/HospitalDto'
+        '429':
+          description: Rate limit exceeded (60 req/min per IP)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: RATE_LIMITED
+                message: Too many requests
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: INTERNAL_ERROR
+                message: An unexpected error occurred
+        '400':
+          description: Invalid coordinate values
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: INVALID_COORDINATE
+                message: latitude out of range (-90..90)
         '401':
           description: Missing or invalid JWT
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: UNAUTHORIZED
+                message: Missing or invalid JWT
       security:
       - bearerAuth: []
   /api/v1/doctors:
@@ -514,6 +857,12 @@ paths:
       tags:
       - Doctor
       summary: List doctors with filtering, sorting and cursor pagination
+      description: |-
+        **Usage**: Paginated list of doctors with optional filters by status, specialization, and fee range.
+
+        **Actors**: ROLE_USER, ROLE_ADMIN
+
+        **Notes**: Pass next_cursor from a previous response as the after parameter to fetch the next page.
       operationId: getDoctors
       parameters:
       - name: status
@@ -569,29 +918,64 @@ paths:
           default: 20
       - name: after
         in: query
-        description: Opaque cursor returned as next_cursor in a previous response.
-          Omit for the first page.
+        description: Opaque cursor from next_cursor in a previous response. Omit for the first page.
         required: false
         schema:
           type: string
       responses:
-        '200':
-          description: Paginated list of doctors
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiResponseListDoctorDto'
         '400':
           description: Invalid filter or sort parameter
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: INVALID_PARAMETER
+                message: Invalid sort field
+        '429':
+          description: Rate limit exceeded (60 req/min per IP)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: RATE_LIMITED
+                message: Too many requests
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: INTERNAL_ERROR
+                message: An unexpected error occurred
+        '200':
+          description: Paginated list of doctors
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseListDoctorDto'
+        '401':
+          description: Missing or invalid JWT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: UNAUTHORIZED
+                message: Missing or invalid JWT
+      security:
+      - bearerAuth: []
   /api/v1/doctors/{id}:
     get:
       tags:
       - Doctor
       summary: Get doctor by ID
+      description: |-
+        **Usage**: Retrieve full profile of a doctor including their department and schedule.
+
+        **Actors**: ROLE_USER, ROLE_ADMIN
       operationId: getDoctor
       parameters:
       - name: id
@@ -601,23 +985,61 @@ paths:
           type: string
           format: uuid
       responses:
-        '404':
-          description: Doctor not found
+        '429':
+          description: Rate limit exceeded (60 req/min per IP)
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: RATE_LIMITED
+                message: Too many requests
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: INTERNAL_ERROR
+                message: An unexpected error occurred
         '200':
           description: Doctor details
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/DoctorDto'
+        '404':
+          description: Doctor not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: DOCTOR_NOT_FOUND
+                message: No doctor found with that ID
+        '401':
+          description: Missing or invalid JWT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: UNAUTHORIZED
+                message: Missing or invalid JWT
+      security:
+      - bearerAuth: []
   /api/v1/doctors/{id}/heatmap:
     get:
       tags:
       - Doctor
       summary: Get doctor availability heatmap for an ISO week
+      description: |-
+        **Usage**: Returns a 7x24 grid showing available 30-minute slot counts per hour per weekday for the requested ISO week.
+
+        **Actors**: ROLE_USER, ROLE_ADMIN
+
+        **Notes**: Use this to render a weekly at-a-glance view before drilling into individual timeslots.
       operationId: getHeatmap
       parameters:
       - name: id
@@ -635,30 +1057,57 @@ paths:
           default: ''
         example: 2024-W04
       responses:
-        '404':
-          description: Doctor not found
+        '200':
+          description: 7x24 availability heatmap for the requested week
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeatmapDto'
+        '429':
+          description: Rate limit exceeded (60 req/min per IP)
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: RATE_LIMITED
+                message: Too many requests
         '400':
           description: Invalid week format (expected YYYY-Www)
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-        '200':
-          description: 7×24 availability heatmap for the requested week
+              example:
+                error: INVALID_WEEK_FORMAT
+                message: week must match YYYY-Www
+        '500':
+          description: Unexpected server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HeatmapDto'
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: INTERNAL_ERROR
+                message: An unexpected error occurred
+        '404':
+          description: Doctor not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: DOCTOR_NOT_FOUND
+                message: No doctor found with that ID
         '401':
           description: Missing or invalid JWT
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: UNAUTHORIZED
+                message: Missing or invalid JWT
       security:
       - bearerAuth: []
   /api/v1/doctors/{doctorId}/timeslots:
@@ -666,6 +1115,12 @@ paths:
       tags:
       - TimeSlot
       summary: Get timeslots for a doctor on a given date or upcoming week
+      description: |-
+        **Usage**: Retrieve available and booked timeslots for a doctor. Use before booking to show open slots to the patient.
+
+        **Actors**: ROLE_USER, ROLE_ADMIN
+
+        **Notes**: Defaults to the upcoming 7 days when no date is supplied.
       operationId: getTimeslots
       parameters:
       - name: doctorId
@@ -676,8 +1131,7 @@ paths:
           format: uuid
       - name: date
         in: query
-        description: Date to filter by (ISO 8601, e.g. 2024-02-15). Returns the upcoming
-          7 days when omitted.
+        description: Date to filter by (ISO 8601, e.g. 2024-02-15). Returns the upcoming 7 days when omitted.
         required: false
         schema:
           type: string
@@ -691,17 +1145,55 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/TimeSlotDto'
+        '429':
+          description: Rate limit exceeded (60 req/min per IP)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: RATE_LIMITED
+                message: Too many requests
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: INTERNAL_ERROR
+                message: An unexpected error occurred
         '404':
           description: Doctor not found
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: DOCTOR_NOT_FOUND
+                message: No doctor found with that ID
+        '401':
+          description: Missing or invalid JWT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: UNAUTHORIZED
+                message: Missing or invalid JWT
+      security:
+      - bearerAuth: []
   /api/v1/doctors/{doctorId}/appointments:
     get:
       tags:
       - Appointment
       summary: 'Calendar API: list appointments for a doctor in a time window'
+      description: |-
+        **Usage**: View all appointments for a doctor in a time window. Suitable for calendar and scheduler views.
+
+        **Actors**: Public
+
+        **Notes**: Defaults to now through now + 7 days when no window is supplied.
       operationId: getByDoctorAndWindow
       parameters:
       - name: doctorId
@@ -733,23 +1225,51 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/AppointmentDto'
-        '404':
-          description: Doctor not found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
         '400':
           description: Invalid date range (ends_at before starts_at)
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: INVALID_DATE_RANGE
+                message: ends_at must be after starts_at
+        '429':
+          description: Rate limit exceeded (60 req/min per IP)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: RATE_LIMITED
+                message: Too many requests
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: INTERNAL_ERROR
+                message: An unexpected error occurred
+        '404':
+          description: Doctor not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: DOCTOR_NOT_FOUND
+                message: No doctor found with that ID
   /api/v1/departments:
     get:
       tags:
       - Doctor
       summary: List all departments
+      description: |-
+        **Usage**: Retrieve all departments across all hospitals. Use to populate department filter dropdowns.
+
+        **Actors**: ROLE_USER, ROLE_ADMIN
       operationId: getDepartments
       responses:
         '200':
@@ -760,6 +1280,35 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/DepartmentDto'
+        '429':
+          description: Rate limit exceeded (60 req/min per IP)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: RATE_LIMITED
+                message: Too many requests
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: INTERNAL_ERROR
+                message: An unexpected error occurred
+        '401':
+          description: Missing or invalid JWT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: UNAUTHORIZED
+                message: Missing or invalid JWT
+      security:
+      - bearerAuth: []
 components:
   schemas:
     RescheduleAppointmentRequest:
@@ -1114,15 +1663,12 @@ components:
           type: object
           additionalProperties:
             type: array
-            description: Map of day name (MON–SUN) to a list of 24 integers representing
-              available slot counts per hour (0 = none, >0 = available)
+            description: Map of day name (MON-SUN) to a list of 24 integers representing available slot counts per hour (0 = none, >0 = available)
             items:
               type: integer
-              description: Map of day name (MON–SUN) to a list of 24 integers representing
-                available slot counts per hour (0 = none, >0 = available)
+              description: Map of day name (MON-SUN) to a list of 24 integers representing available slot counts per hour (0 = none, >0 = available)
               format: int32
-          description: Map of day name (MON–SUN) to a list of 24 integers representing
-            available slot counts per hour (0 = none, >0 = available)
+          description: Map of day name (MON-SUN) to a list of 24 integers representing available slot counts per hour (0 = none, >0 = available)
       description: Doctor availability heatmap for a given ISO week
     LocalTime:
       type: object
@@ -1170,4 +1716,3 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-
