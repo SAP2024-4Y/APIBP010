@@ -618,6 +618,66 @@ paths:
                 message: Missing or invalid JWT
       security:
       - bearerAuth: []
+    post:
+      tags:
+      - Hospital
+      summary: Create a new hospital
+      description: |-
+        **Usage**: Register a new hospital in the system.
+
+        **Actors**: ROLE_ADMIN
+
+        **Notes**: latitude and longitude are optional. If omitted, location will be null.
+      operationId: createHospital
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateHospitalRequest'
+            example:
+              name: Apollo Hospitals Pune
+              address: Plot 13, Yerwada, Pune 411006
+              type: SPECIALTY
+              status: ACTIVE
+              latitude: 18.5529
+              longitude: 73.9039
+      responses:
+        '201':
+          description: Hospital created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HospitalDto'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: VALIDATION_ERROR
+                message: name must not be blank
+        '401':
+          description: Missing or invalid JWT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: UNAUTHORIZED
+                message: Missing or invalid JWT
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: INTERNAL_ERROR
+                message: An unexpected error occurred
+      security:
+      - bearerAuth: []
   /api/v1/hospitals/{id}:
     get:
       tags:
@@ -678,6 +738,76 @@ paths:
               example:
                 error: UNAUTHORIZED
                 message: Missing or invalid JWT
+      security:
+      - bearerAuth: []
+  /api/v1/hospitals/{id}/status:
+    patch:
+      tags:
+      - Hospital
+      summary: Update hospital status
+      description: |-
+        **Usage**: Set a hospital to ACTIVE or INACTIVE.
+
+        **Actors**: ROLE_ADMIN
+      operationId: updateHospitalStatus
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateHospitalStatusRequest'
+            example:
+              status: INACTIVE
+      responses:
+        '200':
+          description: Status updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HospitalDto'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: VALIDATION_ERROR
+                message: status must not be null
+        '401':
+          description: Missing or invalid JWT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: UNAUTHORIZED
+                message: Missing or invalid JWT
+        '404':
+          description: Hospital not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: HOSPITAL_NOT_FOUND
+                message: No hospital found with that ID
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                error: INTERNAL_ERROR
+                message: An unexpected error occurred
       security:
       - bearerAuth: []
   /api/v1/hospitals/search:
@@ -1711,6 +1841,60 @@ components:
           type: boolean
           description: False when the slot has already been booked
       description: A bookable timeslot for a doctor
+    CreateHospitalRequest:
+      type: object
+      required:
+        - name
+        - type
+        - status
+      properties:
+        name:
+          type: string
+          description: Hospital name
+          example: AIIMS Delhi
+        address:
+          type: string
+          description: Full address
+          example: Sri Aurobindo Marg, New Delhi 110029
+        type:
+          type: string
+          description: 'Hospital type: GENERAL, SPECIALTY, or CLINIC'
+          enum:
+            - GENERAL
+            - SPECIALTY
+            - CLINIC
+          example: GENERAL
+        status:
+          type: string
+          description: 'Hospital status: ACTIVE or INACTIVE'
+          enum:
+            - ACTIVE
+            - INACTIVE
+          example: ACTIVE
+        latitude:
+          type: number
+          format: double
+          description: Latitude (-90 to 90)
+          example: 28.6139
+        longitude:
+          type: number
+          format: double
+          description: Longitude (-180 to 180)
+          example: 77.209
+      description: Request body for creating a new hospital
+    UpdateHospitalStatusRequest:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          description: 'New status: ACTIVE or INACTIVE'
+          enum:
+            - ACTIVE
+            - INACTIVE
+          example: INACTIVE
+      description: Request body for updating hospital status
   securitySchemes:
     bearerAuth:
       type: http
