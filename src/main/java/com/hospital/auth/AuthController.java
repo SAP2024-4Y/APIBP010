@@ -31,7 +31,10 @@ public class AuthController {
     }
 
     @PostMapping("/token")
-    @Operation(summary = "Obtain a JWT bearer token")
+    @Operation(summary = "Obtain a JWT bearer token",
+            description = "**Usage**: Exchange credentials for a JWT token."
+                    + " Include it as 'Authorization: Bearer <token>' on all subsequent requests.\n\n"
+                    + "**Actors**: Public")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "JWT token issued"),
         @ApiResponse(responseCode = "401", description = "Invalid username or password",
