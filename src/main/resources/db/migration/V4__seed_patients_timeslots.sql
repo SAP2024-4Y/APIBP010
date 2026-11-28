@@ -1,5 +1,5 @@
 -- V4: Seed patients and time slots
--- Time slots: Mon-Fri 09:00-17:00 in 30-min increments for December 2026
+-- Time slots: Mon-Fri 09:00-17:00 in 30-min increments for late Nov–Dec 2026
 -- Uses doctor IDs from V3
 
 -- ── Patients ────────────────────────────────────────────────────────────────
@@ -22,7 +22,7 @@ INSERT INTO patients (id, name, date_of_birth, contact, email, status) VALUES
   ('b1000000-0000-0000-0000-000000000016', 'Arun Pillai',       '1971-06-16', '9876543216', 'arun.pillai@email.com',       'INACTIVE');
 
 -- ── Time Slots ───────────────────────────────────────────────────────────────
--- For each of the 20 doctors, generate Mon-Fri 09:00-17:00 in 30-min slots for Dec 2026
+-- For each of the 20 doctors, generate Mon-Fri 09:00-17:00 in 30-min slots for late Nov–Dec 2026
 -- 16 slots per day (09:00 to 17:00 = 16 half-hours), Mon-Fri
 INSERT INTO time_slots (id, doctor_id, slot_date, start_time, end_time, is_available)
 SELECT
@@ -33,6 +33,6 @@ SELECT
     (INTERVAL '9 hours' + ((n + 1) * INTERVAL '30 minutes'))::time,
     TRUE
 FROM doctors d,
-     generate_series('2026-12-01'::date, '2026-12-31'::date, '1 day') gs,
+     generate_series('2026-11-24'::date, '2026-12-31'::date, '1 day') gs,
      generate_series(0, 15) n
 WHERE EXTRACT(DOW FROM gs) BETWEEN 1 AND 5;

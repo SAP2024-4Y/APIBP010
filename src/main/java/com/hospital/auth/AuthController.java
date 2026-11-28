@@ -26,6 +26,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class AuthController {
 
     private static final Map<String, String[]> USERS = Map.of(
+        "demo",   new String[]{"demo-password",   "ADMIN"},
         "aditya",   new String[]{"aditya-password",   "USER"},
         "ahad",     new String[]{"ahad-password",     "USER"},
         "rohit",    new String[]{"rohit-password",    "USER"},
