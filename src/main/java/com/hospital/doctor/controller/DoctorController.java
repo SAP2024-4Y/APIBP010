@@ -42,7 +42,9 @@ public class DoctorController {
 
     @GetMapping("/departments")
     @Operation(summary = "List all departments",
-            description = "**Usage**: Retrieve all departments across all hospitals. Use to populate department filter dropdowns.\n\n**Actors**: ROLE_USER, ROLE_ADMIN")
+            description = "**Usage**: Retrieve all departments across all hospitals."
+                    + " Use to populate department filter dropdowns.\n\n"
+                    + "**Actors**: ROLE_USER, ROLE_ADMIN")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "All departments across all hospitals")
     })
@@ -52,7 +54,11 @@ public class DoctorController {
 
     @GetMapping("/doctors")
     @Operation(summary = "List doctors with filtering, sorting and cursor pagination",
-            description = "**Usage**: Paginated list of doctors with optional filters by status, specialization, and fee range.\n\n**Actors**: ROLE_USER, ROLE_ADMIN\n\n**Notes**: Pass next_cursor from a previous response as the after parameter to fetch the next page.")
+            description = "**Usage**: Paginated list of doctors with optional filters"
+                    + " by status, specialization, and fee range.\n\n"
+                    + "**Actors**: ROLE_USER, ROLE_ADMIN\n\n"
+                    + "**Notes**: Pass next_cursor from a previous response as the after"
+                    + " parameter to fetch the next page.")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Paginated list of doctors"),
         @ApiResponse(responseCode = "400", description = "Invalid filter or sort parameter",
@@ -85,7 +91,9 @@ public class DoctorController {
 
     @GetMapping("/doctors/{id}")
     @Operation(summary = "Get doctor by ID",
-            description = "**Usage**: Retrieve full profile of a doctor including their department and schedule.\n\n**Actors**: ROLE_USER, ROLE_ADMIN")
+            description = "**Usage**: Retrieve full profile of a doctor"
+                    + " including their department and schedule.\n\n"
+                    + "**Actors**: ROLE_USER, ROLE_ADMIN")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Doctor details"),
         @ApiResponse(responseCode = "404", description = "Doctor not found",
@@ -100,7 +108,11 @@ public class DoctorController {
 
     @GetMapping("/doctors/{id}/heatmap")
     @Operation(summary = "Get doctor availability heatmap for an ISO week",
-            description = "**Usage**: Returns a 7x24 grid showing available 30-minute slot counts per hour per weekday for the requested ISO week.\n\n**Actors**: ROLE_USER, ROLE_ADMIN\n\n**Notes**: Use this to render a weekly at-a-glance view before drilling into individual timeslots.",
+            description = "**Usage**: Returns a 7x24 grid showing available 30-minute slot counts"
+                    + " per hour per weekday for the requested ISO week.\n\n"
+                    + "**Actors**: ROLE_USER, ROLE_ADMIN\n\n"
+                    + "**Notes**: Use this to render a weekly at-a-glance view"
+                    + " before drilling into individual timeslots.",
             security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "7×24 availability heatmap for the requested week"),

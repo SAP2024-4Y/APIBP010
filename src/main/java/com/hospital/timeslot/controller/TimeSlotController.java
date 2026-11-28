@@ -36,7 +36,10 @@ public class TimeSlotController {
 
     @GetMapping("/{doctorId}/timeslots")
     @Operation(summary = "Get timeslots for a doctor on a given date or upcoming week",
-            description = "**Usage**: Retrieve available and booked timeslots for a doctor. Use before booking to show open slots to the patient.\n\n**Actors**: ROLE_USER, ROLE_ADMIN\n\n**Notes**: Defaults to the upcoming 7 days when no date is supplied.")
+            description = "**Usage**: Retrieve available and booked timeslots for a doctor."
+                    + " Use before booking to show open slots to the patient.\n\n"
+                    + "**Actors**: ROLE_USER, ROLE_ADMIN\n\n"
+                    + "**Notes**: Defaults to the upcoming 7 days when no date is supplied.")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Available and booked timeslots"),
         @ApiResponse(responseCode = "404", description = "Doctor not found",
