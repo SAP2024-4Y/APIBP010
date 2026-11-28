@@ -1,8 +1,15 @@
 package com.hospital.timeslot.controller;
 
+import com.hospital.common.ErrorBody;
 import com.hospital.timeslot.dto.TimeSlotDto;
 import com.hospital.timeslot.service.TimeSlotService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
@@ -29,8 +36,18 @@ public class TimeSlotController {
 
     @GetMapping("/{doctorId}/timeslots")
     @Operation(summary = "Get timeslots for a doctor on a given date or upcoming week")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Available and booked timeslots"),
+        @ApiResponse(responseCode = "404", description = "Doctor not found",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"DOCTOR_NOT_FOUND\",\"message\":\"No doctor found with that ID\"}")))
+    })
     public ResponseEntity<List<TimeSlotDto>> getTimeslots(
             @PathVariable UUID doctorId,
+            @Parameter(description = "Date to filter by (ISO 8601, e.g. 2024-02-15)."
+                    + " Returns the upcoming 7 days when omitted.")
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         return ResponseEntity.ok(timeSlotService.findByDoctorAndDate(doctorId, date));
     }

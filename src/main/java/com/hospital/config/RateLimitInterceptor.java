@@ -48,7 +48,7 @@ public class RateLimitInterceptor implements HandlerInterceptor {
         return Bucket.builder()
                 .addLimit(Bandwidth.builder()
                         .capacity(LIMIT)
-                        .refillGreedy(LIMIT, Duration.ofMinutes(1))
+                        .refillIntervally(LIMIT, Duration.ofMinutes(1))
                         .build())
                 .build();
     }
@@ -59,5 +59,9 @@ public class RateLimitInterceptor implements HandlerInterceptor {
             return forwarded.split(",")[0].trim();
         }
         return request.getRemoteAddr();
+    }
+
+    public void resetBuckets() {
+        buckets.clear();
     }
 }

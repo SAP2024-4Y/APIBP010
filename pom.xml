@@ -27,7 +27,7 @@
 
         <!-- Plugin versions -->
         <checkstyle-plugin.version>3.4.0</checkstyle-plugin.version>
-        <spotbugs-plugin.version>4.9.3.0</spotbugs-plugin.version>
+        <spotbugs-plugin.version>4.10.5.0</spotbugs-plugin.version>
 
         <!-- CI flags — overridden by -D on the command line -->
         <skipUnitTests>false</skipUnitTests>

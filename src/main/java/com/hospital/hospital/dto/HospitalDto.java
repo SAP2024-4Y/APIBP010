@@ -3,18 +3,26 @@ package com.hospital.hospital.dto;
 import com.hospital.common.GeoJsonUtils;
 import com.hospital.department.dto.DepartmentDto;
 import com.hospital.hospital.entity.Hospital;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
 import java.util.UUID;
 
+@Schema(description = "Hospital details")
 public record HospitalDto(
-        UUID id,
-        String name,
-        String address,
+        @Schema(description = "Hospital ID") UUID id,
+        @Schema(description = "Hospital name", example = "Apollo Hospitals") String name,
+        @Schema(description = "Street address", example = "21 Greams Lane, Chennai") String address,
+        @Schema(description = "Hospital type",
+                allowableValues = {"GENERAL", "SPECIALTY", "CLINIC"}, example = "GENERAL")
         String type,
+        @Schema(description = "Operational status",
+                allowableValues = {"ACTIVE", "INACTIVE"}, example = "ACTIVE")
         String status,
+        @Schema(description = "[longitude, latitude] coordinate pair",
+                example = "[80.2785, 13.0604]")
         double[] location,
-        List<DepartmentDto> departments
+        @Schema(description = "Departments within this hospital") List<DepartmentDto> departments
 ) {
     public static HospitalDto from(Hospital h) {
         double[] loc = h.getLocation() != null ? GeoJsonUtils.toGeoJson(h.getLocation()) : null;

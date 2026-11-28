@@ -1,6 +1,6 @@
 package com.hospital.doctor.controller;
 
-import com.hospital.common.ApiResponse;
+import com.hospital.common.ErrorBody;
 import com.hospital.department.dto.DepartmentDto;
 import com.hospital.department.service.DepartmentService;
 import com.hospital.doctor.dto.DoctorDto;
@@ -8,6 +8,12 @@ import com.hospital.doctor.dto.HeatmapDto;
 import com.hospital.doctor.entity.DoctorStatus;
 import com.hospital.doctor.service.DoctorService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
@@ -36,39 +42,85 @@ public class DoctorController {
 
     @GetMapping("/departments")
     @Operation(summary = "List all departments")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "All departments across all hospitals")
+    })
     public ResponseEntity<List<DepartmentDto>> getDepartments() {
         return ResponseEntity.ok(departmentService.findAll());
     }
 
     @GetMapping("/doctors")
     @Operation(summary = "List doctors with filtering, sorting and cursor pagination")
-    public ResponseEntity<ApiResponse<List<DoctorDto>>> getDoctors(
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Paginated list of doctors"),
+        @ApiResponse(responseCode = "400", description = "Invalid filter or sort parameter",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"INVALID_PARAMETER\",\"message\":\"Invalid sort field\"}")))
+    })
+    public ResponseEntity<com.hospital.common.ApiResponse<List<DoctorDto>>> getDoctors(
+            @Parameter(description = "Filter by doctor status. Allowed: ACTIVE, ON_LEAVE, INACTIVE.")
             @RequestParam(required = false) DoctorStatus status,
+            @Parameter(description = "Filter by specialization category (free-text match).")
             @RequestParam(required = false) String category,
+            @Parameter(description = "Minimum consultation fee (inclusive).", example = "500.00")
             @RequestParam(required = false, name = "min_price") BigDecimal minPrice,
+            @Parameter(description = "Maximum consultation fee (inclusive).", example = "2000.00")
             @RequestParam(required = false, name = "max_price") BigDecimal maxPrice,
+            @Parameter(description = "Field to sort by. Allowed: name, consultationFee.")
             @RequestParam(required = false) String sort,
+            @Parameter(description = "Sort direction. Allowed: asc, desc. Default asc.")
             @RequestParam(required = false, defaultValue = "asc") String order,
+            @Parameter(description = "Maximum number of results to return (1–100). Default 20.")
             @RequestParam(required = false, defaultValue = "20") int limit,
-            @RequestParam(required = false) String after
-    ) {
+            @Parameter(description = "Opaque cursor from next_cursor in a previous response."
+                    + " Omit for the first page.")
+            @RequestParam(required = false) String after) {
         return ResponseEntity.ok(
                 doctorService.list(status, category, minPrice, maxPrice, sort, order, limit, after));
     }
 
     @GetMapping("/doctors/{id}")
     @Operation(summary = "Get doctor by ID")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Doctor details"),
+        @ApiResponse(responseCode = "404", description = "Doctor not found",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"DOCTOR_NOT_FOUND\",\"message\":\"No doctor found with that ID\"}")))
+    })
     public ResponseEntity<DoctorDto> getDoctor(@PathVariable UUID id) {
         return ResponseEntity.ok(doctorService.findById(id));
     }
 
     @GetMapping("/doctors/{id}/heatmap")
     @Operation(summary = "Get doctor availability heatmap for an ISO week",
-            security = @SecurityRequirement(name = "Bearer"))
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "7×24 availability heatmap for the requested week"),
+        @ApiResponse(responseCode = "400", description = "Invalid week format (expected YYYY-Www)",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"INVALID_WEEK_FORMAT\",\"message\":\"week must match YYYY-Www\"}"))),
+        @ApiResponse(responseCode = "401", description = "Missing or invalid JWT",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"UNAUTHORIZED\",\"message\":\"Missing or invalid JWT\"}"))),
+        @ApiResponse(responseCode = "404", description = "Doctor not found",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"DOCTOR_NOT_FOUND\",\"message\":\"No doctor found with that ID\"}")))
+    })
     public ResponseEntity<HeatmapDto> getHeatmap(
             @PathVariable UUID id,
-            @RequestParam(defaultValue = "") String week
-    ) {
+            @Parameter(description = "ISO 8601 week string. Defaults to the current week when omitted.",
+                    example = "2024-W04")
+            @RequestParam(defaultValue = "") String week) {
         return ResponseEntity.ok(doctorService.heatmap(id, week));
     }
 }
