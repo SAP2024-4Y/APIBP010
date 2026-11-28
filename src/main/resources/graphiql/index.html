@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>GraphiQL</title>
+  <style>
+    body { height: 100vh; margin: 0; overflow: hidden; }
+    #graphiql { height: 100vh; }
+  </style>
+  <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/graphiql@3.7.1/graphiql.min.js" crossorigin></script>
+  <link rel="stylesheet" href="https://unpkg.com/graphiql@3.7.1/graphiql.min.css" />
+</head>
+<body>
+<div id="graphiql">Loading...</div>
+<script>
+  const params = new URLSearchParams(window.location.search);
+  const path = params.get("path") || "/graphql";
+  const url = `${location.protocol}//${location.host}${path}`;
+
+  const fetcher = GraphiQL.createFetcher({ url });
+
+  ReactDOM.createRoot(document.getElementById("graphiql")).render(
+    React.createElement(GraphiQL, {
+      fetcher,
+      defaultVariableEditorOpen: true,
+      headerEditorEnabled: true,
+      shouldPersistHeaders: true,
+    })
+  );
+</script>
+</body>
+</html>
