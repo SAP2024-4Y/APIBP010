@@ -22,6 +22,10 @@ spring:
     locations: classpath:db/migration
     baseline-on-migrate: false
 
+  jackson:
+    deserialization:
+      adjust-dates-to-context-time-zone: false
+
   graphql:
     graphiql:
       enabled: true
