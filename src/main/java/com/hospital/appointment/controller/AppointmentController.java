@@ -43,7 +43,8 @@ public class AppointmentController {
     }
 
     @GetMapping("/doctors/{doctorId}/appointments")
-    @Operation(summary = "Calendar API: list appointments for a doctor in a time window")
+    @Operation(summary = "Calendar API: list appointments for a doctor in a time window",
+            description = "**Usage**: View all appointments for a doctor in a time window. Suitable for calendar and scheduler views.\n\n**Actors**: Public\n\n**Notes**: Defaults to now through now + 7 days when no window is supplied.")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Appointments within the requested window"),
         @ApiResponse(responseCode = "400", description = "Invalid date range (ends_at before starts_at)",
@@ -67,7 +68,9 @@ public class AppointmentController {
     }
 
     @PostMapping("/appointments")
-    @Operation(summary = "Book an appointment", security = @SecurityRequirement(name = "bearerAuth"))
+    @Operation(summary = "Book an appointment",
+            description = "**Usage**: Create a new appointment for a patient with a specific doctor.\n\n**Actors**: ROLE_USER, ROLE_ADMIN\n\n**Notes**: Validates against doctor working hours and existing bookings. Returns 409 on conflict with scheduling suggestions.",
+            security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Appointment booked"),
         @ApiResponse(responseCode = "400", description = "Request body failed validation",
@@ -102,7 +105,9 @@ public class AppointmentController {
     }
 
     @PutMapping("/appointments/{id}")
-    @Operation(summary = "Reschedule an appointment", security = @SecurityRequirement(name = "bearerAuth"))
+    @Operation(summary = "Reschedule an appointment",
+            description = "**Usage**: Move an existing appointment to a new time slot.\n\n**Actors**: ROLE_USER, ROLE_ADMIN\n\n**Notes**: Applies the same working-hours and conflict rules as booking.",
+            security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Appointment rescheduled"),
         @ApiResponse(responseCode = "400", description = "Request body failed validation",
@@ -138,7 +143,9 @@ public class AppointmentController {
     }
 
     @DeleteMapping("/appointments/{id}")
-    @Operation(summary = "Cancel an appointment", security = @SecurityRequirement(name = "bearerAuth"))
+    @Operation(summary = "Cancel an appointment",
+            description = "**Usage**: Cancel an appointment by ID (sets status to CANCELLED).\n\n**Actors**: ROLE_USER, ROLE_ADMIN",
+            security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Appointment cancelled"),
         @ApiResponse(responseCode = "401", description = "Missing or invalid JWT",

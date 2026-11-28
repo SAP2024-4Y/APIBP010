@@ -37,7 +37,8 @@ public class HospitalController {
     }
 
     @GetMapping
-    @Operation(summary = "List hospitals with optional filter and cursor pagination")
+    @Operation(summary = "List hospitals with optional filter and cursor pagination",
+            description = "**Usage**: Paginated list of hospitals with optional filters by status and type.\n\n**Actors**: ROLE_USER, ROLE_ADMIN\n\n**Notes**: Pass next_cursor from a previous response as the after parameter to fetch the next page.")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Paginated list of hospitals"),
         @ApiResponse(responseCode = "401", description = "Missing or invalid JWT",
@@ -60,7 +61,8 @@ public class HospitalController {
     }
 
     @GetMapping("/nearby")
-    @Operation(summary = "Find hospitals within a radius of a coordinate")
+    @Operation(summary = "Find hospitals within a radius of a coordinate",
+            description = "**Usage**: Find hospitals within a given radius of a geographic point. Use for 'find nearest hospital' features.\n\n**Actors**: ROLE_USER, ROLE_ADMIN")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Hospitals within the given radius"),
         @ApiResponse(responseCode = "400", description = "Invalid coordinate values",
@@ -85,7 +87,8 @@ public class HospitalController {
     }
 
     @GetMapping("/search")
-    @Operation(summary = "Find hospitals within a bounding box")
+    @Operation(summary = "Find hospitals within a bounding box",
+            description = "**Usage**: Find hospitals within a geographic bounding box. Use when the map viewport defines the search area.\n\n**Actors**: ROLE_USER, ROLE_ADMIN")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Hospitals within the bounding box"),
         @ApiResponse(responseCode = "400", description = "Invalid bounding box coordinates",
@@ -112,7 +115,8 @@ public class HospitalController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Get a hospital by ID with its departments")
+    @Operation(summary = "Get a hospital by ID with its departments",
+            description = "**Usage**: Retrieve full hospital details including all departments.\n\n**Actors**: ROLE_USER, ROLE_ADMIN")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Hospital with all departments"),
         @ApiResponse(responseCode = "401", description = "Missing or invalid JWT",

@@ -43,7 +43,8 @@ public class PatientController {
     }
 
     @GetMapping
-    @Operation(summary = "List patients with cursor pagination")
+    @Operation(summary = "List patients with cursor pagination",
+            description = "**Usage**: Paginated list of patients with optional status filter.\n\n**Actors**: ROLE_USER, ROLE_ADMIN\n\n**Notes**: Pass next_cursor from a previous response as the after parameter to fetch the next page.")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Paginated list of patients")
     })
@@ -59,7 +60,9 @@ public class PatientController {
     }
 
     @PostMapping
-    @Operation(summary = "Create a new patient (admin only)", security = @SecurityRequirement(name = "bearerAuth"))
+    @Operation(summary = "Create a new patient (admin only)",
+            description = "**Usage**: Register a new patient in the system.\n\n**Actors**: ROLE_ADMIN\n\n**Notes**: Returns 403 for authenticated non-admin callers.",
+            security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Patient created"),
         @ApiResponse(responseCode = "400", description = "Request body failed validation",
@@ -83,7 +86,8 @@ public class PatientController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Get patient by ID with full appointment history")
+    @Operation(summary = "Get patient by ID with full appointment history",
+            description = "**Usage**: Retrieve patient details along with their full appointment history.\n\n**Actors**: ROLE_USER, ROLE_ADMIN")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Patient details with appointment history"),
         @ApiResponse(responseCode = "404", description = "Patient not found",
