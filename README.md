@@ -1,4 +1,4 @@
-# APIBP001 — Hospital Management System
+# APIBP010 — Hospital Management System
 
 Course: SESAPZG504 - API Based Products | Section: 2024 4Y | Instructor: Vinaya Sathyanarayan
 
