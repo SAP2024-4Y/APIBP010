@@ -49,7 +49,8 @@ public class HospitalController {
             @RequestParam(required = false) HospitalType category,
             @Parameter(description = "Maximum number of results to return (1–100). Default 20.")
             @RequestParam(defaultValue = "20") int limit,
-            @Parameter(description = "Opaque cursor returned as next_cursor in a previous response. Omit for the first page.")
+            @Parameter(description = "Opaque cursor from next_cursor in a previous response."
+                    + " Omit for the first page.")
             @RequestParam(required = false) String after) {
         return ResponseEntity.ok(hospitalService.list(status, category, limit, after));
     }

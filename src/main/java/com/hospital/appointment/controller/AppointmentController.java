@@ -71,7 +71,8 @@ public class AppointmentController {
             content = @Content(schema = @Schema(implementation = ErrorBody.class))),
         @ApiResponse(responseCode = "409", description = "Appointment conflict or time slot already booked",
             content = @Content(schema = @Schema(implementation = ErrorBody.class))),
-        @ApiResponse(responseCode = "422", description = "Outside working hours or minimum buffer between appointments violated",
+        @ApiResponse(responseCode = "422",
+            description = "Outside working hours or minimum buffer between appointments violated",
             content = @Content(schema = @Schema(implementation = ErrorBody.class)))
     })
     public ResponseEntity<AppointmentDto> book(@Valid @RequestBody BookAppointmentRequest req) {

@@ -11,9 +11,12 @@ public record DepartmentDto(
         @Schema(description = "Department name", example = "Cardiology") String name,
         @Schema(description = "Specialization category", example = "CARDIOLOGY") String category,
         @Schema(description = "Hospital this department belongs to") UUID hospitalId,
-        @Schema(description = "Operational status", allowableValues = {"ACTIVE", "INACTIVE"}, example = "ACTIVE") String status
+        @Schema(description = "Operational status",
+                allowableValues = {"ACTIVE", "INACTIVE"}, example = "ACTIVE")
+        String status
 ) {
     public static DepartmentDto from(Department d) {
-        return new DepartmentDto(d.getId(), d.getName(), d.getCategory(), d.getHospitalId(), d.getStatus());
+        return new DepartmentDto(
+                d.getId(), d.getName(), d.getCategory(), d.getHospitalId(), d.getStatus());
     }
 }

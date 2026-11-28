@@ -70,7 +70,8 @@ public class DoctorController {
             @RequestParam(required = false, defaultValue = "asc") String order,
             @Parameter(description = "Maximum number of results to return (1–100). Default 20.")
             @RequestParam(required = false, defaultValue = "20") int limit,
-            @Parameter(description = "Opaque cursor returned as next_cursor in a previous response. Omit for the first page.")
+            @Parameter(description = "Opaque cursor from next_cursor in a previous response."
+                    + " Omit for the first page.")
             @RequestParam(required = false) String after) {
         return ResponseEntity.ok(
                 doctorService.list(status, category, minPrice, maxPrice, sort, order, limit, after));
@@ -101,7 +102,8 @@ public class DoctorController {
     })
     public ResponseEntity<HeatmapDto> getHeatmap(
             @PathVariable UUID id,
-            @Parameter(description = "ISO 8601 week string. Defaults to the current week when omitted.", example = "2024-W04")
+            @Parameter(description = "ISO 8601 week string. Defaults to the current week when omitted.",
+                    example = "2024-W04")
             @RequestParam(defaultValue = "") String week) {
         return ResponseEntity.ok(doctorService.heatmap(id, week));
     }

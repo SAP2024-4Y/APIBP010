@@ -42,7 +42,8 @@ public class TimeSlotController {
     })
     public ResponseEntity<List<TimeSlotDto>> getTimeslots(
             @PathVariable UUID doctorId,
-            @Parameter(description = "Date to filter by (ISO 8601, e.g. 2024-02-15). Returns the upcoming 7 days when omitted.")
+            @Parameter(description = "Date to filter by (ISO 8601, e.g. 2024-02-15)."
+                    + " Returns the upcoming 7 days when omitted.")
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         return ResponseEntity.ok(timeSlotService.findByDoctorAndDate(doctorId, date));
     }
