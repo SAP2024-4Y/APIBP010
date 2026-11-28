@@ -50,3 +50,31 @@ docker compose --profile test run --rm test \
 curl -H "Authorization: Bearer <token>" \
      "http://localhost:8080/api/v1/doctors?first=10&after=<cursor>&status=ACTIVE&sort=id&order=asc"
 ```
+
+## View database in browser (pgAdmin)
+
+**Step 1 — Start pgAdmin:**
+
+```bash
+docker compose up -d pgadmin
+```
+
+**Step 2 — Open in browser:** `http://localhost:5050`
+
+**Step 3 — Login:**
+- Email: `admin@admin.com`
+- Password: `admin`
+
+**Step 4 — Connect to the database:**
+
+Right click **Servers** → **Register** → **Server**
+
+- **General tab → Name:** `hospital`
+- **Connection tab:**
+  - Host: `db`
+  - Port: `5432`
+  - Database: `hospital`
+  - Username: `hospital`
+  - Password: `hospital`
+
+Click **Save** — you'll see all tables under `hospital → Schemas → public → Tables`.
