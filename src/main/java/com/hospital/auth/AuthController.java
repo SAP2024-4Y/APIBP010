@@ -31,14 +31,28 @@ public class AuthController {
     }
 
     @PostMapping("/token")
-    @Operation(summary = "Obtain a JWT bearer token")
+    @Operation(
+            summary = "Obtain a JWT bearer token",
+            description = "**Usage**: Exchange credentials for a JWT token. Include it as"
+                    + " 'Authorization: Bearer <token>' on all subsequent requests.\n\n"
+                    + "**Actors**: Public")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "JWT token issued"),
         @ApiResponse(responseCode = "401", description = "Invalid username or password",
             content = @Content(
                 schema = @Schema(implementation = ErrorBody.class),
                 examples = @ExampleObject(
-                    value = "{\"error\":\"UNAUTHORIZED\",\"message\":\"Invalid credentials\"}")))
+                    value = "{\"error\":\"UNAUTHORIZED\",\"message\":\"Invalid credentials\"}"))),
+        @ApiResponse(responseCode = "429", description = "Rate limit exceeded (60 req/min per IP)",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"RATE_LIMITED\",\"message\":\"Too many requests\"}"))),
+        @ApiResponse(responseCode = "500", description = "Unexpected server error",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"INTERNAL_ERROR\",\"message\":\"An unexpected error occurred\"}")))
     })
     public ResponseEntity<AuthResponse> token(@RequestBody AuthRequest request) {
         if (!DEMO_USER.equals(request.username()) || !DEMO_PASS.equals(request.password())) {

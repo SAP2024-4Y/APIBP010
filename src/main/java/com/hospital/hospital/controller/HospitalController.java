@@ -37,14 +37,30 @@ public class HospitalController {
     }
 
     @GetMapping
-    @Operation(summary = "List hospitals with optional filter and cursor pagination")
+    @Operation(
+            summary = "List hospitals with optional filter and cursor pagination",
+            description = "**Usage**: Paginated list of hospitals with optional filters"
+                    + " by status and type.\n\n"
+                    + "**Actors**: ROLE_USER, ROLE_ADMIN\n\n"
+                    + "**Notes**: Pass next_cursor from a previous response as the after"
+                    + " parameter to fetch the next page.")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Paginated list of hospitals"),
         @ApiResponse(responseCode = "401", description = "Missing or invalid JWT",
             content = @Content(
                 schema = @Schema(implementation = ErrorBody.class),
                 examples = @ExampleObject(
-                    value = "{\"error\":\"UNAUTHORIZED\",\"message\":\"Missing or invalid JWT\"}")))
+                    value = "{\"error\":\"UNAUTHORIZED\",\"message\":\"Missing or invalid JWT\"}"))),
+        @ApiResponse(responseCode = "429", description = "Rate limit exceeded (60 req/min per IP)",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"RATE_LIMITED\",\"message\":\"Too many requests\"}"))),
+        @ApiResponse(responseCode = "500", description = "Unexpected server error",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"INTERNAL_ERROR\",\"message\":\"An unexpected error occurred\"}")))
     })
     public ResponseEntity<com.hospital.common.ApiResponse<List<HospitalDto>>> list(
             @Parameter(description = "Filter by status. Allowed: ACTIVE, INACTIVE.")
@@ -60,7 +76,11 @@ public class HospitalController {
     }
 
     @GetMapping("/nearby")
-    @Operation(summary = "Find hospitals within a radius of a coordinate")
+    @Operation(
+            summary = "Find hospitals within a radius of a coordinate",
+            description = "**Usage**: Find hospitals within a given radius of a geographic point."
+                    + " Use for 'find nearest hospital' features.\n\n"
+                    + "**Actors**: ROLE_USER, ROLE_ADMIN")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Hospitals within the given radius"),
         @ApiResponse(responseCode = "400", description = "Invalid coordinate values",
@@ -72,7 +92,17 @@ public class HospitalController {
             content = @Content(
                 schema = @Schema(implementation = ErrorBody.class),
                 examples = @ExampleObject(
-                    value = "{\"error\":\"UNAUTHORIZED\",\"message\":\"Missing or invalid JWT\"}")))
+                    value = "{\"error\":\"UNAUTHORIZED\",\"message\":\"Missing or invalid JWT\"}"))),
+        @ApiResponse(responseCode = "429", description = "Rate limit exceeded (60 req/min per IP)",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"RATE_LIMITED\",\"message\":\"Too many requests\"}"))),
+        @ApiResponse(responseCode = "500", description = "Unexpected server error",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"INTERNAL_ERROR\",\"message\":\"An unexpected error occurred\"}")))
     })
     public ResponseEntity<List<HospitalDto>> nearby(
             @Parameter(description = "Latitude of the centre point (−90 to 90).", example = "12.9716")
@@ -85,7 +115,11 @@ public class HospitalController {
     }
 
     @GetMapping("/search")
-    @Operation(summary = "Find hospitals within a bounding box")
+    @Operation(
+            summary = "Find hospitals within a bounding box",
+            description = "**Usage**: Find hospitals within a geographic bounding box."
+                    + " Use when the map viewport defines the search area.\n\n"
+                    + "**Actors**: ROLE_USER, ROLE_ADMIN")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Hospitals within the bounding box"),
         @ApiResponse(responseCode = "400", description = "Invalid bounding box coordinates",
@@ -97,7 +131,17 @@ public class HospitalController {
             content = @Content(
                 schema = @Schema(implementation = ErrorBody.class),
                 examples = @ExampleObject(
-                    value = "{\"error\":\"UNAUTHORIZED\",\"message\":\"Missing or invalid JWT\"}")))
+                    value = "{\"error\":\"UNAUTHORIZED\",\"message\":\"Missing or invalid JWT\"}"))),
+        @ApiResponse(responseCode = "429", description = "Rate limit exceeded (60 req/min per IP)",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"RATE_LIMITED\",\"message\":\"Too many requests\"}"))),
+        @ApiResponse(responseCode = "500", description = "Unexpected server error",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"INTERNAL_ERROR\",\"message\":\"An unexpected error occurred\"}")))
     })
     public ResponseEntity<List<HospitalDto>> search(
             @Parameter(description = "South-west corner latitude.", example = "12.9")
@@ -112,7 +156,10 @@ public class HospitalController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Get a hospital by ID with its departments")
+    @Operation(
+            summary = "Get a hospital by ID with its departments",
+            description = "**Usage**: Retrieve full hospital details including all departments.\n\n"
+                    + "**Actors**: ROLE_USER, ROLE_ADMIN")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Hospital with all departments"),
         @ApiResponse(responseCode = "401", description = "Missing or invalid JWT",
@@ -124,7 +171,17 @@ public class HospitalController {
             content = @Content(
                 schema = @Schema(implementation = ErrorBody.class),
                 examples = @ExampleObject(
-                    value = "{\"error\":\"HOSPITAL_NOT_FOUND\",\"message\":\"No hospital found with that ID\"}")))
+                    value = "{\"error\":\"HOSPITAL_NOT_FOUND\",\"message\":\"No hospital found with that ID\"}"))),
+        @ApiResponse(responseCode = "429", description = "Rate limit exceeded (60 req/min per IP)",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"RATE_LIMITED\",\"message\":\"Too many requests\"}"))),
+        @ApiResponse(responseCode = "500", description = "Unexpected server error",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"INTERNAL_ERROR\",\"message\":\"An unexpected error occurred\"}")))
     })
     public ResponseEntity<HospitalDto> getById(@PathVariable UUID id) {
         return ResponseEntity.ok(hospitalService.getById(id));

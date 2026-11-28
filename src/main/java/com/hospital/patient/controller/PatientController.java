@@ -32,6 +32,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/v1/patients")
 @Tag(name = "Patient", description = "Patient management endpoints")
+@SecurityRequirement(name = "bearerAuth")
 public class PatientController {
 
     private final PatientService patientService;
@@ -43,9 +44,29 @@ public class PatientController {
     }
 
     @GetMapping
-    @Operation(summary = "List patients with cursor pagination")
+    @Operation(
+            summary = "List patients with cursor pagination",
+            description = "**Usage**: Paginated list of patients with optional status filter.\n\n"
+                    + "**Actors**: ROLE_USER, ROLE_ADMIN\n\n"
+                    + "**Notes**: Pass next_cursor from a previous response as the after"
+                    + " parameter to fetch the next page.")
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Paginated list of patients")
+        @ApiResponse(responseCode = "200", description = "Paginated list of patients"),
+        @ApiResponse(responseCode = "401", description = "Missing or invalid JWT",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"UNAUTHORIZED\",\"message\":\"Missing or invalid JWT\"}"))),
+        @ApiResponse(responseCode = "429", description = "Rate limit exceeded (60 req/min per IP)",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"RATE_LIMITED\",\"message\":\"Too many requests\"}"))),
+        @ApiResponse(responseCode = "500", description = "Unexpected server error",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"INTERNAL_ERROR\",\"message\":\"An unexpected error occurred\"}")))
     })
     public ResponseEntity<com.hospital.common.ApiResponse<List<PatientDto>>> list(
             @Parameter(description = "Filter by patient status (e.g. ACTIVE)")
@@ -59,7 +80,11 @@ public class PatientController {
     }
 
     @PostMapping
-    @Operation(summary = "Create a new patient (admin only)", security = @SecurityRequirement(name = "bearerAuth"))
+    @Operation(
+            summary = "Create a new patient (admin only)",
+            description = "**Usage**: Register a new patient in the system.\n\n"
+                    + "**Actors**: ROLE_ADMIN\n\n"
+                    + "**Notes**: Returns 403 for authenticated non-admin callers.")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Patient created"),
         @ApiResponse(responseCode = "400", description = "Request body failed validation",
@@ -76,21 +101,50 @@ public class PatientController {
             content = @Content(
                 schema = @Schema(implementation = ErrorBody.class),
                 examples = @ExampleObject(
-                    value = "{\"error\":\"FORBIDDEN\",\"message\":\"Caller lacks ROLE_ADMIN\"}")))
+                    value = "{\"error\":\"FORBIDDEN\",\"message\":\"Caller lacks ROLE_ADMIN\"}"))),
+        @ApiResponse(responseCode = "429", description = "Rate limit exceeded (60 req/min per IP)",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"RATE_LIMITED\",\"message\":\"Too many requests\"}"))),
+        @ApiResponse(responseCode = "500", description = "Unexpected server error",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"INTERNAL_ERROR\",\"message\":\"An unexpected error occurred\"}")))
     })
     public ResponseEntity<PatientDto> create(@Valid @RequestBody CreatePatientRequest req) {
         return ResponseEntity.status(HttpStatus.CREATED).body(patientService.create(req));
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Get patient by ID with full appointment history")
+    @Operation(
+            summary = "Get patient by ID with full appointment history",
+            description = "**Usage**: Retrieve patient details along with their full"
+                    + " appointment history.\n\n"
+                    + "**Actors**: ROLE_USER, ROLE_ADMIN")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Patient details with appointment history"),
+        @ApiResponse(responseCode = "401", description = "Missing or invalid JWT",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"UNAUTHORIZED\",\"message\":\"Missing or invalid JWT\"}"))),
         @ApiResponse(responseCode = "404", description = "Patient not found",
             content = @Content(
                 schema = @Schema(implementation = ErrorBody.class),
                 examples = @ExampleObject(
-                    value = "{\"error\":\"PATIENT_NOT_FOUND\",\"message\":\"No patient found with that ID\"}")))
+                    value = "{\"error\":\"PATIENT_NOT_FOUND\",\"message\":\"No patient found with that ID\"}"))),
+        @ApiResponse(responseCode = "429", description = "Rate limit exceeded (60 req/min per IP)",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"RATE_LIMITED\",\"message\":\"Too many requests\"}"))),
+        @ApiResponse(responseCode = "500", description = "Unexpected server error",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"INTERNAL_ERROR\",\"message\":\"An unexpected error occurred\"}")))
     })
     public ResponseEntity<PatientWithHistoryResponse> getById(@PathVariable UUID id) {
         PatientDto patient = patientService.findById(id);

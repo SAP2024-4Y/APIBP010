@@ -30,6 +30,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/v1")
 @Tag(name = "Doctor", description = "Doctor and Department endpoints")
+@SecurityRequirement(name = "bearerAuth")
 public class DoctorController {
 
     private final DoctorService doctorService;
@@ -41,23 +42,63 @@ public class DoctorController {
     }
 
     @GetMapping("/departments")
-    @Operation(summary = "List all departments")
+    @Operation(
+            summary = "List all departments",
+            description = "**Usage**: Retrieve all departments across all hospitals."
+                    + " Use to populate department filter dropdowns.\n\n"
+                    + "**Actors**: ROLE_USER, ROLE_ADMIN")
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "All departments across all hospitals")
+        @ApiResponse(responseCode = "200", description = "All departments across all hospitals"),
+        @ApiResponse(responseCode = "401", description = "Missing or invalid JWT",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"UNAUTHORIZED\",\"message\":\"Missing or invalid JWT\"}"))),
+        @ApiResponse(responseCode = "429", description = "Rate limit exceeded (60 req/min per IP)",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"RATE_LIMITED\",\"message\":\"Too many requests\"}"))),
+        @ApiResponse(responseCode = "500", description = "Unexpected server error",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"INTERNAL_ERROR\",\"message\":\"An unexpected error occurred\"}")))
     })
     public ResponseEntity<List<DepartmentDto>> getDepartments() {
         return ResponseEntity.ok(departmentService.findAll());
     }
 
     @GetMapping("/doctors")
-    @Operation(summary = "List doctors with filtering, sorting and cursor pagination")
+    @Operation(
+            summary = "List doctors with filtering, sorting and cursor pagination",
+            description = "**Usage**: Paginated list of doctors with optional filters by"
+                    + " status, specialization, and fee range.\n\n"
+                    + "**Actors**: ROLE_USER, ROLE_ADMIN\n\n"
+                    + "**Notes**: Pass next_cursor from a previous response as the after"
+                    + " parameter to fetch the next page.")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Paginated list of doctors"),
         @ApiResponse(responseCode = "400", description = "Invalid filter or sort parameter",
             content = @Content(
                 schema = @Schema(implementation = ErrorBody.class),
                 examples = @ExampleObject(
-                    value = "{\"error\":\"INVALID_PARAMETER\",\"message\":\"Invalid sort field\"}")))
+                    value = "{\"error\":\"INVALID_PARAMETER\",\"message\":\"Invalid sort field\"}"))),
+        @ApiResponse(responseCode = "401", description = "Missing or invalid JWT",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"UNAUTHORIZED\",\"message\":\"Missing or invalid JWT\"}"))),
+        @ApiResponse(responseCode = "429", description = "Rate limit exceeded (60 req/min per IP)",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"RATE_LIMITED\",\"message\":\"Too many requests\"}"))),
+        @ApiResponse(responseCode = "500", description = "Unexpected server error",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"INTERNAL_ERROR\",\"message\":\"An unexpected error occurred\"}")))
     })
     public ResponseEntity<com.hospital.common.ApiResponse<List<DoctorDto>>> getDoctors(
             @Parameter(description = "Filter by doctor status. Allowed: ACTIVE, ON_LEAVE, INACTIVE.")
@@ -82,24 +123,48 @@ public class DoctorController {
     }
 
     @GetMapping("/doctors/{id}")
-    @Operation(summary = "Get doctor by ID")
+    @Operation(
+            summary = "Get doctor by ID",
+            description = "**Usage**: Retrieve full profile of a doctor including their"
+                    + " department and schedule.\n\n"
+                    + "**Actors**: ROLE_USER, ROLE_ADMIN")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Doctor details"),
+        @ApiResponse(responseCode = "401", description = "Missing or invalid JWT",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"UNAUTHORIZED\",\"message\":\"Missing or invalid JWT\"}"))),
         @ApiResponse(responseCode = "404", description = "Doctor not found",
             content = @Content(
                 schema = @Schema(implementation = ErrorBody.class),
                 examples = @ExampleObject(
-                    value = "{\"error\":\"DOCTOR_NOT_FOUND\",\"message\":\"No doctor found with that ID\"}")))
+                    value = "{\"error\":\"DOCTOR_NOT_FOUND\",\"message\":\"No doctor found with that ID\"}"))),
+        @ApiResponse(responseCode = "429", description = "Rate limit exceeded (60 req/min per IP)",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"RATE_LIMITED\",\"message\":\"Too many requests\"}"))),
+        @ApiResponse(responseCode = "500", description = "Unexpected server error",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"INTERNAL_ERROR\",\"message\":\"An unexpected error occurred\"}")))
     })
     public ResponseEntity<DoctorDto> getDoctor(@PathVariable UUID id) {
         return ResponseEntity.ok(doctorService.findById(id));
     }
 
     @GetMapping("/doctors/{id}/heatmap")
-    @Operation(summary = "Get doctor availability heatmap for an ISO week",
-            security = @SecurityRequirement(name = "bearerAuth"))
+    @Operation(
+            summary = "Get doctor availability heatmap for an ISO week",
+            description = "**Usage**: Returns a 7x24 grid showing available 30-minute slot counts"
+                    + " per hour per weekday for the requested ISO week.\n\n"
+                    + "**Actors**: ROLE_USER, ROLE_ADMIN\n\n"
+                    + "**Notes**: Use this to render a weekly at-a-glance view before"
+                    + " drilling into individual timeslots.")
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "7×24 availability heatmap for the requested week"),
+        @ApiResponse(responseCode = "200", description = "7x24 availability heatmap for the requested week"),
         @ApiResponse(responseCode = "400", description = "Invalid week format (expected YYYY-Www)",
             content = @Content(
                 schema = @Schema(implementation = ErrorBody.class),
@@ -114,7 +179,17 @@ public class DoctorController {
             content = @Content(
                 schema = @Schema(implementation = ErrorBody.class),
                 examples = @ExampleObject(
-                    value = "{\"error\":\"DOCTOR_NOT_FOUND\",\"message\":\"No doctor found with that ID\"}")))
+                    value = "{\"error\":\"DOCTOR_NOT_FOUND\",\"message\":\"No doctor found with that ID\"}"))),
+        @ApiResponse(responseCode = "429", description = "Rate limit exceeded (60 req/min per IP)",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"RATE_LIMITED\",\"message\":\"Too many requests\"}"))),
+        @ApiResponse(responseCode = "500", description = "Unexpected server error",
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"INTERNAL_ERROR\",\"message\":\"An unexpected error occurred\"}")))
     })
     public ResponseEntity<HeatmapDto> getHeatmap(
             @PathVariable UUID id,
