@@ -6,6 +6,7 @@ import com.hospital.timeslot.service.TimeSlotService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -38,7 +39,10 @@ public class TimeSlotController {
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Available and booked timeslots"),
         @ApiResponse(responseCode = "404", description = "Doctor not found",
-            content = @Content(schema = @Schema(implementation = ErrorBody.class)))
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"DOCTOR_NOT_FOUND\",\"message\":\"No doctor found with that ID\"}")))
     })
     public ResponseEntity<List<TimeSlotDto>> getTimeslots(
             @PathVariable UUID doctorId,

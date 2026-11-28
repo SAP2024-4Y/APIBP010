@@ -9,6 +9,7 @@ import com.hospital.patient.service.PatientService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -62,11 +63,20 @@ public class PatientController {
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Patient created"),
         @ApiResponse(responseCode = "400", description = "Request body failed validation",
-            content = @Content(schema = @Schema(implementation = ErrorBody.class))),
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"VALIDATION_ERROR\",\"message\":\"name must not be blank\"}"))),
         @ApiResponse(responseCode = "401", description = "Missing or invalid JWT",
-            content = @Content(schema = @Schema(implementation = ErrorBody.class))),
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"UNAUTHORIZED\",\"message\":\"Missing or invalid JWT\"}"))),
         @ApiResponse(responseCode = "403", description = "Caller does not have ROLE_ADMIN",
-            content = @Content(schema = @Schema(implementation = ErrorBody.class)))
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"FORBIDDEN\",\"message\":\"Caller lacks ROLE_ADMIN\"}")))
     })
     public ResponseEntity<PatientDto> create(@Valid @RequestBody CreatePatientRequest req) {
         return ResponseEntity.status(HttpStatus.CREATED).body(patientService.create(req));
@@ -77,7 +87,10 @@ public class PatientController {
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Patient details with appointment history"),
         @ApiResponse(responseCode = "404", description = "Patient not found",
-            content = @Content(schema = @Schema(implementation = ErrorBody.class)))
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"PATIENT_NOT_FOUND\",\"message\":\"No patient found with that ID\"}")))
     })
     public ResponseEntity<PatientWithHistoryResponse> getById(@PathVariable UUID id) {
         PatientDto patient = patientService.findById(id);

@@ -10,6 +10,7 @@ import com.hospital.doctor.service.DoctorService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -53,7 +54,10 @@ public class DoctorController {
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Paginated list of doctors"),
         @ApiResponse(responseCode = "400", description = "Invalid filter or sort parameter",
-            content = @Content(schema = @Schema(implementation = ErrorBody.class)))
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"INVALID_PARAMETER\",\"message\":\"Invalid sort field\"}")))
     })
     public ResponseEntity<com.hospital.common.ApiResponse<List<DoctorDto>>> getDoctors(
             @Parameter(description = "Filter by doctor status. Allowed: ACTIVE, ON_LEAVE, INACTIVE.")
@@ -82,7 +86,10 @@ public class DoctorController {
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Doctor details"),
         @ApiResponse(responseCode = "404", description = "Doctor not found",
-            content = @Content(schema = @Schema(implementation = ErrorBody.class)))
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"DOCTOR_NOT_FOUND\",\"message\":\"No doctor found with that ID\"}")))
     })
     public ResponseEntity<DoctorDto> getDoctor(@PathVariable UUID id) {
         return ResponseEntity.ok(doctorService.findById(id));
@@ -94,11 +101,20 @@ public class DoctorController {
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "7×24 availability heatmap for the requested week"),
         @ApiResponse(responseCode = "400", description = "Invalid week format (expected YYYY-Www)",
-            content = @Content(schema = @Schema(implementation = ErrorBody.class))),
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"INVALID_WEEK_FORMAT\",\"message\":\"week must match YYYY-Www\"}"))),
         @ApiResponse(responseCode = "401", description = "Missing or invalid JWT",
-            content = @Content(schema = @Schema(implementation = ErrorBody.class))),
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"UNAUTHORIZED\",\"message\":\"Missing or invalid JWT\"}"))),
         @ApiResponse(responseCode = "404", description = "Doctor not found",
-            content = @Content(schema = @Schema(implementation = ErrorBody.class)))
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"DOCTOR_NOT_FOUND\",\"message\":\"No doctor found with that ID\"}")))
     })
     public ResponseEntity<HeatmapDto> getHeatmap(
             @PathVariable UUID id,

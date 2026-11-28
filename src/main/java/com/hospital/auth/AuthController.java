@@ -5,6 +5,7 @@ import com.hospital.common.ErrorBody;
 import com.hospital.common.ErrorCode;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -34,7 +35,10 @@ public class AuthController {
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "JWT token issued"),
         @ApiResponse(responseCode = "401", description = "Invalid username or password",
-            content = @Content(schema = @Schema(implementation = ErrorBody.class)))
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"UNAUTHORIZED\",\"message\":\"Invalid credentials\"}")))
     })
     public ResponseEntity<AuthResponse> token(@RequestBody AuthRequest request) {
         if (!DEMO_USER.equals(request.username()) || !DEMO_PASS.equals(request.password())) {

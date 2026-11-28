@@ -8,6 +8,7 @@ import com.hospital.hospital.service.HospitalService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -40,7 +41,10 @@ public class HospitalController {
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Paginated list of hospitals"),
         @ApiResponse(responseCode = "401", description = "Missing or invalid JWT",
-            content = @Content(schema = @Schema(implementation = ErrorBody.class)))
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"UNAUTHORIZED\",\"message\":\"Missing or invalid JWT\"}")))
     })
     public ResponseEntity<com.hospital.common.ApiResponse<List<HospitalDto>>> list(
             @Parameter(description = "Filter by status. Allowed: ACTIVE, INACTIVE.")
@@ -60,9 +64,15 @@ public class HospitalController {
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Hospitals within the given radius"),
         @ApiResponse(responseCode = "400", description = "Invalid coordinate values",
-            content = @Content(schema = @Schema(implementation = ErrorBody.class))),
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"INVALID_COORDINATE\",\"message\":\"latitude out of range (-90..90)\"}"))),
         @ApiResponse(responseCode = "401", description = "Missing or invalid JWT",
-            content = @Content(schema = @Schema(implementation = ErrorBody.class)))
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"UNAUTHORIZED\",\"message\":\"Missing or invalid JWT\"}")))
     })
     public ResponseEntity<List<HospitalDto>> nearby(
             @Parameter(description = "Latitude of the centre point (−90 to 90).", example = "12.9716")
@@ -79,9 +89,15 @@ public class HospitalController {
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Hospitals within the bounding box"),
         @ApiResponse(responseCode = "400", description = "Invalid bounding box coordinates",
-            content = @Content(schema = @Schema(implementation = ErrorBody.class))),
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"INVALID_COORDINATE\",\"message\":\"Bounding box values are invalid\"}"))),
         @ApiResponse(responseCode = "401", description = "Missing or invalid JWT",
-            content = @Content(schema = @Schema(implementation = ErrorBody.class)))
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"UNAUTHORIZED\",\"message\":\"Missing or invalid JWT\"}")))
     })
     public ResponseEntity<List<HospitalDto>> search(
             @Parameter(description = "South-west corner latitude.", example = "12.9")
@@ -100,9 +116,15 @@ public class HospitalController {
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Hospital with all departments"),
         @ApiResponse(responseCode = "401", description = "Missing or invalid JWT",
-            content = @Content(schema = @Schema(implementation = ErrorBody.class))),
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"UNAUTHORIZED\",\"message\":\"Missing or invalid JWT\"}"))),
         @ApiResponse(responseCode = "404", description = "Hospital not found",
-            content = @Content(schema = @Schema(implementation = ErrorBody.class)))
+            content = @Content(
+                schema = @Schema(implementation = ErrorBody.class),
+                examples = @ExampleObject(
+                    value = "{\"error\":\"HOSPITAL_NOT_FOUND\",\"message\":\"No hospital found with that ID\"}")))
     })
     public ResponseEntity<HospitalDto> getById(@PathVariable UUID id) {
         return ResponseEntity.ok(hospitalService.getById(id));
